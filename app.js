@@ -412,41 +412,61 @@ function resetTimer() {
   state.game.timerRunning = false;
   state.game.timerSeconds = state.settings.timerDuration;
   updateTimerDisplay();
-
-  const playBtn = document.getElementById('btn-timer-toggle');
-  if (playBtn) playBtn.innerHTML = '▶ Avvia';
 }
 
 function updateTimerDisplay() {
   const display = document.getElementById('timer-time');
+  const tbDisplay = document.getElementById('table-board-timer');
   const bar = document.getElementById('timer-progress-bar');
   const sec = state.game.timerSeconds;
   const min = Math.floor(sec / 60);
   const remSec = sec % 60;
-  display.textContent = `${min}:${remSec < 10 ? '0' : ''}${remSec}`;
+  const formatted = `${min}:${remSec < 10 ? '0' : ''}${remSec}`;
+
+  if (display) display.textContent = formatted;
+  if (tbDisplay) tbDisplay.textContent = formatted;
 
   const pct = (sec / state.settings.timerDuration) * 100;
   if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
 
   if (sec <= 10 && sec > 0) {
-    display.classList.add('urgent');
+    if (display) display.classList.add('urgent');
+    if (tbDisplay) tbDisplay.classList.add('urgent');
   } else {
-    display.classList.remove('urgent');
+    if (display) display.classList.remove('urgent');
+    if (tbDisplay) tbDisplay.classList.remove('urgent');
   }
+
+  const playBtn = document.getElementById('btn-timer-toggle');
+  const tbPlayBtn = document.getElementById('btn-tb-timer-toggle');
+  const playLabel = state.game.timerRunning ? '⏸' : '▶';
+
+  if (playBtn) {
+    if (state.game.timerRunning) {
+      playBtn.innerHTML = '⏸ Pausa';
+    } else if (state.game.timerSeconds === state.settings.timerDuration) {
+      playBtn.innerHTML = '▶ Avvia';
+    } else if (state.game.timerSeconds <= 0) {
+      playBtn.innerHTML = '▶ Riavvia';
+    } else {
+      playBtn.innerHTML = '▶ Riprendi';
+    }
+  }
+
+  if (tbPlayBtn) tbPlayBtn.innerHTML = playLabel;
 }
 
 function toggleTimer() {
-  const playBtn = document.getElementById('btn-timer-toggle');
   if (state.game.timerRunning) {
     clearInterval(state.game.timerInterval);
     state.game.timerRunning = false;
-    if (playBtn) playBtn.innerHTML = '▶ Riprendi';
+    updateTimerDisplay();
   } else {
     if (state.game.timerSeconds <= 0) {
       state.game.timerSeconds = state.settings.timerDuration;
     }
     state.game.timerRunning = true;
-    if (playBtn) playBtn.innerHTML = '⏸ Pausa';
+    updateTimerDisplay();
     soundFX.tap();
 
     state.game.timerInterval = setInterval(() => {
@@ -462,11 +482,54 @@ function toggleTimer() {
       if (state.game.timerSeconds <= 0) {
         clearInterval(state.game.timerInterval);
         state.game.timerRunning = false;
-        if (playBtn) playBtn.innerHTML = '▶ Riavvia';
+        updateTimerDisplay();
         soundFX.timeUp();
         showToast("Tempo di discussione scaduto! È ora di selezionare la coordinata.", "warning");
       }
     }, 1000);
+  }
+}
+
+// Vista Tavolo a Tutto Schermo (Table Board Modal)
+function openTableBoard() {
+  const overlay = document.getElementById('table-board-overlay');
+  const grid = document.getElementById('table-board-grid');
+  const catHeader = document.getElementById('table-board-category');
+  if (!overlay || !grid || !state.game.rounds) return;
+
+  const round = state.game.rounds[state.game.currentRoundIdx];
+  if (!round) return;
+
+  catHeader.textContent = `${round.icon} ROUND ${state.game.currentRoundIdx + 1}: ${round.categoryName.toUpperCase()}`;
+  grid.className = `table-board-grid opts-${round.options.length}`;
+  grid.innerHTML = '';
+
+  round.options.forEach((optText) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'tb-card';
+    card.innerHTML = `
+      <div class="tb-card-icon">${round.icon}</div>
+      <div class="tb-card-text">${escapeHtml(optText)}</div>
+    `;
+    card.addEventListener('click', () => {
+      soundFX.tap();
+      closeTableBoard();
+      openConfirmModal(optText, round);
+    });
+    grid.appendChild(card);
+  });
+
+  overlay.classList.add('active');
+  overlay.setAttribute('aria-hidden', 'false');
+  updateTimerDisplay();
+}
+
+function closeTableBoard() {
+  const overlay = document.getElementById('table-board-overlay');
+  if (overlay) {
+    overlay.classList.remove('active');
+    overlay.setAttribute('aria-hidden', 'true');
   }
 }
 
@@ -668,20 +731,28 @@ function renderGameOverScreen({ winnerTeam, reason }) {
     breakdownContainer.appendChild(item);
   });
 
-  // Recap Ruoli Giocatori
+  // Recap Ruoli Giocatori con layout sicuro anti-overflow
   recapRoles.innerHTML = '';
   state.game.players.forEach(pName => {
     const role = state.game.roles[pName];
     const item = document.createElement('div');
     item.className = `role-recap-chip ${role.team}`;
     let icon = '🛡️';
-    if (role.role === 'archivist') icon = '🔑';
-    if (role.role === 'infiltrator') icon = '🎭';
+    let tagClass = 'tag-loyal';
+    if (role.role === 'archivist') {
+      icon = '🔑';
+      tagClass = 'tag-archivist';
+    } else if (role.role === 'infiltrator') {
+      icon = '🎭';
+      tagClass = 'tag-infiltrator';
+    }
 
     item.innerHTML = `
-      <span class="role-recap-icon">${icon}</span>
-      <span class="role-recap-name">${escapeHtml(pName)}</span>
-      <span class="role-recap-tag">${role.label}</span>
+      <div class="role-recap-info">
+        <span class="role-recap-icon">${icon}</span>
+        <span class="role-recap-name">${escapeHtml(pName)}</span>
+      </div>
+      <span class="role-recap-tag ${tagClass}">${escapeHtml(role.label)}</span>
     `;
     recapRoles.appendChild(item);
   });
@@ -754,16 +825,35 @@ function setupModalsAndSettings() {
     updateTimerDisplay();
   });
 
-  // Table Mode Toggle Button
+  // Fullscreen Table Board Buttons & Controls
   const btnTableMode = document.getElementById('btn-toggle-table-mode');
-  const appRoot = document.getElementById('app-root');
-  if (btnTableMode && appRoot) {
+  const btnCloseTableBoard = document.getElementById('btn-close-table-board');
+  const btnTbTimerToggle = document.getElementById('btn-tb-timer-toggle');
+  const btnTbTimerAdd30 = document.getElementById('btn-tb-timer-add30');
+
+  if (btnTableMode) {
     btnTableMode.addEventListener('click', () => {
       soundFX.tap();
-      state.tableMode = !state.tableMode;
-      appRoot.classList.toggle('table-mode-active', state.tableMode);
-      btnTableMode.classList.toggle('active', state.tableMode);
-      btnTableMode.textContent = state.tableMode ? '📱 Vista Normale' : '🖥️ Vista Tavolo';
+      openTableBoard();
+    });
+  }
+
+  if (btnCloseTableBoard) {
+    btnCloseTableBoard.addEventListener('click', () => {
+      soundFX.tap();
+      closeTableBoard();
+    });
+  }
+
+  if (btnTbTimerToggle) {
+    btnTbTimerToggle.addEventListener('click', toggleTimer);
+  }
+
+  if (btnTbTimerAdd30) {
+    btnTbTimerAdd30.addEventListener('click', () => {
+      soundFX.tap();
+      state.game.timerSeconds += 30;
+      updateTimerDisplay();
     });
   }
 

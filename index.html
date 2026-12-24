@@ -247,7 +247,7 @@
           <div class="transmission-status-badge" id="transmission-status-header">
             📡 TRASMISSIONE 1/3
           </div>
-          <button id="btn-toggle-table-mode" class="btn-table-mode" type="button" title="Ingrandisci carte per il tavolo">
+          <button id="btn-toggle-table-mode" class="btn-table-mode" type="button" title="Apri Vista Tavolo a Tutto Schermo">
             🖥️ Vista Tavolo
           </button>
         </div>
@@ -385,6 +385,37 @@
         </button>
       </div>
     </section>
+
+    <!-- ==========================================
+         FULLSCREEN TABLE BOARD (VISTA TAVOLO A TUTTO SCHERMO)
+         ========================================== -->
+    <div id="table-board-overlay" class="table-board-overlay" aria-hidden="true">
+      <div class="table-board-container">
+        <!-- Top Board Bar -->
+        <div class="table-board-header">
+          <div class="table-board-category" id="table-board-category">
+            🌍 ROUND 1: LUOGO GEOGRAFICO
+          </div>
+          <div class="table-board-timer-box">
+            <span class="table-board-timer-digits" id="table-board-timer">1:00</span>
+            <button id="btn-tb-timer-toggle" class="btn-tb-control" type="button" title="Avvia/Pausa Timer">▶</button>
+            <button id="btn-tb-timer-add30" class="btn-tb-control" type="button" title="+30s">+30s</button>
+          </div>
+          <button id="btn-close-table-board" class="btn-tb-close" type="button">
+            ✕ Chiudi
+          </button>
+        </div>
+
+        <!-- Fullscreen Options Grid (Auto-fits 100% viewport) -->
+        <div id="table-board-grid" class="table-board-grid">
+          <!-- Popolato dinamicamente -->
+        </div>
+
+        <div class="table-board-footer-hint">
+          📱 <em>Tocca una coordinata per confermare la scelta del gruppo</em>
+        </div>
+      </div>
+    </div>
 
   </main>
 
