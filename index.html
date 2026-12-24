@@ -146,6 +146,17 @@
 
           <div class="setting-item full-width toggle-row">
             <div class="toggle-label-group">
+              <span class="toggle-title">I Leali conoscono l'Archivista</span>
+              <span class="toggle-sub">Gli Agenti Leali vedono chi è l'Archivista nella loro carta</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-loyal-archivist" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item full-width toggle-row">
+            <div class="toggle-label-group">
               <span class="toggle-title">Effetti Sonori & Vibrazione Tattile</span>
               <span class="toggle-sub">Beep di allarme, radar e suoni spionaggio</span>
             </div>
@@ -477,7 +488,7 @@
               <div class="scene-role-card loyal">
                 <span class="role-icon">🛡️</span>
                 <strong>AGENTI LEALI</strong>
-                <small>Maggioranza ignara. Devono capire chi è l'Archivista.</small>
+                <small id="briefing-loyal-desc">Sanno chi è l'Archivista. Lo seguono senza smascherarlo.</small>
               </div>
               <div class="scene-role-card infiltrator">
                 <span class="role-icon">🎭</span>
@@ -486,7 +497,7 @@
               </div>
             </div>
             <p class="scene-caption" id="caption-scene-2">
-              "L'Archivista conosce le coordinate ma non gli alleati. Gli Infiltrati sanno chi sono e tenteranno di depistarvi..."
+              "L'Archivista conosce le coordinate. I Leali sanno chi è e devono seguirlo senza farlo scoprire. Gli Infiltrati sanno chi sono e tenteranno di depistarvi..."
             </p>
           </div>
 
@@ -586,7 +597,7 @@
             <br>• <strong>Round 3:</strong> 💎 <em>Oggetto / Artefatto</em>
           </p>
           <p>
-            I giocatori si dividono segretamente in 2 fazioni opposte: <strong>I Leali</strong> (maggioranza ignara) e <strong>Gli Infiltrati</strong> (minoranza complice).
+            I giocatori si dividono segretamente in 2 fazioni opposte: <strong>I Leali</strong> (maggioranza, che conosce l'Archivista) e <strong>Gli Infiltrati</strong> (minoranza complice).
           </p>
         </div>
 
@@ -604,7 +615,7 @@
           <div class="rules-role-body">
             <p><strong>🔍 Cosa sa:</strong> Conosce la combinazione segreta di tutte e 3 le coordinate.</p>
             <p><strong>🚫 Cosa NON sa:</strong> Non conosce gli alleati né chi sono gli infiltrati.</p>
-            <p><strong>🎯 Missione:</strong> Guidare i leali con indizi furbi senza farsi scoprire dai sabotatori.</p>
+            <p><strong>🎯 Missione:</strong> Guidare i Leali con indizi che capiscono loro ma non gli Infiltrati. Chi ti segue troppo apertamente ti smaschera!</p>
           </div>
         </div>
 
@@ -615,9 +626,9 @@
             <span class="rules-role-pill loyal-pill">Maggioranza</span>
           </div>
           <div class="rules-role-body">
-            <p><strong>🔍 Cosa sa:</strong> Sa solo di essere nella Squadra Leale.</p>
-            <p><strong>🚫 Cosa NON sa:</strong> Non conosce le coordinate né l'identità altrui.</p>
-            <p><strong>🎯 Missione:</strong> Capire chi è l'Archivista dai suoi indizi e votare con lui.</p>
+            <p><strong>🔍 Cosa sa:</strong> Sa chi è l'Archivista (se non disattivato nelle impostazioni: in quel caso sa solo di essere nella Squadra Leale).</p>
+            <p><strong>🚫 Cosa NON sa:</strong> Non conosce le coordinate né chi sono gli altri Leali e gli Infiltrati.</p>
+            <p><strong>🎯 Missione:</strong> Seguire gli indizi dell'Archivista e votare con lui, senza far capire agli Infiltrati chi è.</p>
           </div>
         </div>
 
@@ -665,8 +676,8 @@
           <div class="rules-sec-title">💡 CONSIGLI STRATEGICI</div>
           <div class="rules-tips-list">
             <p><strong>Per l'Archivista:</strong> Non dare indizi troppo banali o palesi, altrimenti gli infiltrati capiranno subito il tuo ruolo!</p>
-            <p><strong>Per gli Agenti Leali:</strong> Fate scudo all'Archivista! Se intuite una coordinata corretta, rafforzatela quando tocca a voi con parole simili per confondere i nemici.</p>
-            <p><strong>Per gli Infiltrati:</strong> Fate sponda tra complici; supportate a vicenda un'opzione falsa per far credere ai leali ignari che uno di voi sia l'Archivista!</p>
+            <p><strong>Per gli Agenti Leali:</strong> Fate scudo all'Archivista! Non seguitelo in modo troppo evidente: ogni tanto date una parola fuori strada, così gli Infiltrati non capiscono chi è. Un KO vi dice che qualcuno vi ha sviati: ricordate chi ha spinto la scelta sbagliata.</p>
+            <p><strong>Per gli Infiltrati:</strong> Guardate chi i Leali seguono: è l'Archivista. Fate sponda tra complici e sostenete un'opzione falsa per mettere in dubbio le parole giuste!</p>
           </div>
         </div>
 

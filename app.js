@@ -9,6 +9,7 @@ const state = {
     revealMode: localStorage.getItem('satellite_feedback_mode') || 'okko', // 'none' | 'okko' | 'answer'
     optionCount: parseInt(localStorage.getItem('satellite_opt_count') || '8', 10),
     timerDuration: parseInt(localStorage.getItem('satellite_clue_timer') || '120', 10),
+    loyalKnowsArchivist: localStorage.getItem('satellite_loyal_knows_archivist') !== 'false',
     soundEnabled: localStorage.getItem('satellite_sound') !== 'false'
   },
   tableMode: false,
@@ -331,18 +332,33 @@ function renderPassScreen() {
     roleIcon.textContent = '🛡️';
     roleTitle.textContent = "AGENTE LEALE";
 
-    secretBox.innerHTML = `
-      <div class="vital-info-box loyal-theme">
-        <div class="vital-box-label">AGENTE SUL CAMPO:</div>
-        <div class="vital-highlight">Non conosci le coordinate.</div>
-        <div class="vital-sub">Trova l'Archivista dai suoi indizi e vota con lui!</div>
-      </div>
-    `;
+    if (state.settings.loyalKnowsArchivist) {
+      secretBox.innerHTML = `
+        <div class="vital-info-box loyal-theme">
+          <div class="vital-box-label">L'ARCHIVISTA È:</div>
+          <div class="vital-highlight">${escapeHtml(state.game.archivist)}</div>
+          <div class="vital-sub">Non conosci le coordinate. Segui i suoi indizi, ma senza farlo scoprire!</div>
+        </div>
+      `;
 
-    missionDrawer.innerHTML = `
-      <div class="mission-bullet">• Ascolta gli indizi di tutti a turno.</div>
-      <div class="mission-bullet">• Individua chi al tavolo è l'Archivista e vota la sua stessa coordinata.</div>
-    `;
+      missionDrawer.innerHTML = `
+        <div class="mission-bullet">• Ascolta gli indizi di tutti e fidati dell'Archivista.</div>
+        <div class="mission-bullet">• Non seguirlo in modo troppo evidente: gli Infiltrati lo cercano per assassinarlo!</div>
+      `;
+    } else {
+      secretBox.innerHTML = `
+        <div class="vital-info-box loyal-theme">
+          <div class="vital-box-label">AGENTE SUL CAMPO:</div>
+          <div class="vital-highlight">Non conosci le coordinate.</div>
+          <div class="vital-sub">Trova l'Archivista dai suoi indizi e vota con lui!</div>
+        </div>
+      `;
+
+      missionDrawer.innerHTML = `
+        <div class="mission-bullet">• Ascolta gli indizi di tutti a turno.</div>
+        <div class="mission-bullet">• Individua chi al tavolo è l'Archivista e vota la sua stessa coordinata.</div>
+      `;
+    }
   }
 }
 
@@ -885,6 +901,15 @@ function setupModalsAndSettings() {
     });
   }
 
+  const toggleLoyalArchivist = document.getElementById('toggle-loyal-archivist');
+  if (toggleLoyalArchivist) {
+    toggleLoyalArchivist.checked = state.settings.loyalKnowsArchivist;
+    toggleLoyalArchivist.addEventListener('change', (e) => {
+      state.settings.loyalKnowsArchivist = e.target.checked;
+      localStorage.setItem('satellite_loyal_knows_archivist', e.target.checked);
+    });
+  }
+
   if (toggleSound) {
     toggleSound.checked = state.settings.soundEnabled;
     toggleSound.addEventListener('change', (e) => {
@@ -1072,15 +1097,48 @@ const briefingState = {
   speechUtterance: null,
   scripts: {
     1: "Attenzione agenti. Un satellite militare sta trasmettendo tre coordinate segrete: un Luogo, un'Epoca e un Oggetto. Ma la nostra frequenza è stata intercettata da spie nemiche.",
-    2: "All'inizio del gioco ognuno riceve il proprio ruolo segreto. L'Archivista conosce le tre coordinate. La maggioranza di voi è composta da Agenti Leali ignari. Ma tra voi ci sono Infiltrati sabotatori che proveranno a depistarvi.",
-    3: "Il telefono va al centro del tavolo. Parte il timer: a turno, ogni agente dice ad alta voce una sola parola indizio, e si ricomincia finché il tempo non scade. Poi discutete e votate la coordinata della squadra. Il satellite risponderà con un O.K. o un K.O.!",
+    2: "All'inizio del gioco ognuno riceve il proprio ruolo segreto. L'Archivista conosce le tre coordinate. La maggioranza di voi è composta da Agenti Leali, che sanno chi è l'Archivista e devono seguirlo senza farlo scoprire. Ma tra voi ci sono Infiltrati sabotatori che proveranno a depistarvi.",
+    3: "Il telefono va al centro del tavolo. Parte il timer: a turno, ogni agente dice ad alta voce una sola parola indizio, e si ricomincia finché il tempo non scade. Poi discutete e votate la coordinata della squadra. Il satellite vi dirà subito se la scelta è giusta o sbagliata!",
     4: "Quando i Leali arrivano a due coordinate giuste, gli Infiltrati hanno un'ultima possibilità: se indovinano chi è l'Archivista e lo assassinano, vincono subito la partita! Se invece sono gli Infiltrati ad arrivare a due, vincono sabotando la missione. Trovate il vostro contatto. Buona fortuna agenti!"
   }
 };
 
+// Testi della scena 2 (ruoli) in base all'impostazione "I Leali conoscono l'Archivista"
+const BRIEFING_SCENE2 = {
+  known: {
+    script: briefingState.scripts[2],
+    loyalDesc: "Sanno chi è l'Archivista. Lo seguono senza smascherarlo.",
+    caption: "L'Archivista conosce le coordinate. I Leali sanno chi è e devono seguirlo senza farlo scoprire. Gli Infiltrati sanno chi sono e tenteranno di depistarvi..."
+  },
+  hidden: {
+    script: "All'inizio del gioco ognuno riceve il proprio ruolo segreto. L'Archivista conosce le tre coordinate. La maggioranza di voi è composta da Agenti Leali ignari, che devono capire chi è l'Archivista dai suoi indizi. Ma tra voi ci sono Infiltrati sabotatori che proveranno a depistarvi.",
+    loyalDesc: "Maggioranza ignara. Devono capire chi è l'Archivista.",
+    caption: "L'Archivista conosce le coordinate ma nessuno sa chi è. Gli Infiltrati sanno chi sono e tenteranno di depistarvi..."
+  }
+};
+
+// Voce narrante: preferisce una voce italiana femminile
+const MALE_VOICE_NAMES = /\b(male|luca|cosimo|diego|giorgio|lorenzo|marco|paolo|carlo)\b/i;
+const FEMALE_VOICE_NAMES = /female|alice|federica|paola|elsa|isabella|silvia|chiara|francesca|google italiano/i;
+
+function pickItalianVoice() {
+  const italian = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('it'));
+  return italian.find(v => FEMALE_VOICE_NAMES.test(v.name))
+    || italian.find(v => !MALE_VOICE_NAMES.test(v.name))
+    || italian[0];
+}
+
 function openBriefing() {
   const modal = document.getElementById('modal-briefing');
   if (!modal) return;
+
+  const scene2 = BRIEFING_SCENE2[state.settings.loyalKnowsArchivist ? 'known' : 'hidden'];
+  briefingState.scripts[2] = scene2.script;
+  const loyalDesc = document.getElementById('briefing-loyal-desc');
+  const caption2 = document.getElementById('caption-scene-2');
+  if (loyalDesc) loyalDesc.textContent = scene2.loyalDesc;
+  if (caption2) caption2.textContent = `"${scene2.caption}"`;
+
   briefingState.active = true;
   briefingState.playing = true;
   modal.classList.add('active');
@@ -1135,10 +1193,8 @@ function goToBriefingScene(sceneNum) {
     utterance.lang = 'it-IT';
     utterance.rate = 1.0;
     utterance.pitch = 0.92;
-    
-    // Prova a selezionare una voce italiana naturale se presente
-    const voices = window.speechSynthesis.getVoices();
-    const itVoice = voices.find(v => v.lang && v.lang.startsWith('it'));
+
+    const itVoice = pickItalianVoice();
     if (itVoice) utterance.voice = itVoice;
 
     utterance.onend = () => {
@@ -1249,6 +1305,8 @@ function registerServiceWorker() {
 
 // Inizializzazione al caricamento della pagina
 document.addEventListener('DOMContentLoaded', () => {
+  // Alcuni browser caricano le voci di sintesi vocale solo dopo la prima richiesta
+  if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
   renderPlayerInputFields();
   setupPassEvents();
   setupModalsAndSettings();
