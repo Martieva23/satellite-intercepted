@@ -1,4 +1,4 @@
-const CACHE_NAME = 'satellite-intercepted-v9';
+const CACHE_NAME = 'satellite-intercepted-v10';
 const ASSETS = [
   './',
   './index.html',

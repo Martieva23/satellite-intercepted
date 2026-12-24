@@ -100,6 +100,13 @@ class SoundFX {
     });
     this.vibrate([50, 50, 50, 50, 150]);
   }
+
+  // Briefing Cinematic Slide Switch
+  briefingTransition() {
+    this.playTone(350, 'sine', 0.08, 0.1);
+    setTimeout(() => this.playTone(700, 'sine', 0.15, 0.12), 60);
+    this.vibrate(20);
+  }
 }
 
 export const soundFX = new SoundFX();

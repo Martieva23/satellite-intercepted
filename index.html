@@ -52,8 +52,11 @@
         <h1 class="game-title">SATELLITE<span class="title-accent">INTERCEPTED</span></h1>
         
         <div class="header-btn-row">
+          <button class="btn-briefing-launch" id="btn-open-briefing" type="button">
+            🎬 Briefing Missione (Video & Voce)
+          </button>
           <button class="btn-secondary btn-open-rules" type="button">
-            📖 Regolamento & Ruoli
+            📖 Regolamento
           </button>
         </div>
       </header>
@@ -414,6 +417,142 @@
 
         <div class="table-board-footer-hint">
           📱 <em>Tocca una coordinata per confermare la scelta del gruppo</em>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         CINEMATIC AI VIDEO & AUDIO BRIEFING MODAL
+         ========================================== -->
+    <div id="modal-briefing" class="briefing-overlay" aria-hidden="true">
+      <div class="briefing-container">
+        <!-- Top Bar -->
+        <div class="briefing-top-bar">
+          <div class="briefing-telemetry">
+            <span class="status-pulse-dot"></span>
+            <span>AI TACTICAL BRIEFING // v2.4</span>
+          </div>
+          <div class="briefing-top-actions">
+            <button id="btn-briefing-mute" class="btn-briefing-icon" type="button" title="Muto / Attiva Voce">🔊</button>
+            <button id="btn-briefing-close" class="btn-briefing-close" type="button">✕ Esci</button>
+          </div>
+        </div>
+
+        <!-- Video Player Display Box -->
+        <div class="briefing-stage">
+          <div class="briefing-bg-radar"></div>
+
+          <!-- Scene 1: Satellite -->
+          <div class="briefing-scene active" id="briefing-scene-1">
+            <div class="scene-badge">SCENA 1 / 4 • LA TRASMISSIONE</div>
+            <div class="scene-anim-satellite">
+              <div class="sat-ring sat-ring-3"></div>
+              <div class="sat-ring sat-ring-2"></div>
+              <div class="sat-ring sat-ring-1"></div>
+              <div class="sat-core">🛰️</div>
+            </div>
+            <h2 class="scene-title">SEGNALE MILITARE INTERCETTATO</h2>
+            <div class="scene-coordinates-preview">
+              <span class="coord-pill">🌍 1. LUOGO</span>
+              <span class="coord-pill">⏳ 2. EPOCA</span>
+              <span class="coord-pill">💎 3. OGGETTO</span>
+            </div>
+            <p class="scene-caption" id="caption-scene-1">
+              "Un satellite militare sta trasmettendo 3 coordinate segrete. Ma la frequenza è stata intercettata da spie nemiche..."
+            </p>
+          </div>
+
+          <!-- Scene 2: Ruoli -->
+          <div class="briefing-scene" id="briefing-scene-2">
+            <div class="scene-badge">SCENA 2 / 4 • I RUOLI SEGRETI</div>
+            <div class="scene-roles-grid">
+              <div class="scene-role-card archivist">
+                <span class="role-icon">🔑</span>
+                <strong>L'ARCHIVISTA (1)</strong>
+                <small>Conosce le 3 coordinate. Guida i compagni senza farsi scoprire.</small>
+              </div>
+              <div class="scene-role-card loyal">
+                <span class="role-icon">🛡️</span>
+                <strong>AGENTI LEALI</strong>
+                <small>Maggioranza ignara. Devono capire chi è l'Archivista.</small>
+              </div>
+              <div class="scene-role-card infiltrator">
+                <span class="role-icon">🎭</span>
+                <strong>INFILTRATI (2)</strong>
+                <small>Conoscono i complici. Sabotano e cercano l'Archivista.</small>
+              </div>
+            </div>
+            <p class="scene-caption" id="caption-scene-2">
+              "L'Archivista conosce le coordinate ma non gli alleati. Gli Infiltrati sanno chi sono e tenteranno di depistarvi..."
+            </p>
+          </div>
+
+          <!-- Scene 3: I 3 Round -->
+          <div class="briefing-scene" id="briefing-scene-3">
+            <div class="scene-badge">SCENA 3 / 4 • COME SI GIOCA</div>
+            <div class="scene-gameplay-steps">
+              <div class="step-card">
+                <div class="step-num">1</div>
+                <div class="step-body">
+                  <strong>1 Parola Indizio</strong>
+                  <span>A turno ogni agente dice 1 sola parola ad alta voce</span>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">2</div>
+                <div class="step-body">
+                  <strong>Discussione & Timer</strong>
+                  <span>Confrontatevi prima dello scadere dei 60 secondi</span>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">3</div>
+                <div class="step-body">
+                  <strong>Voto della Squadra</strong>
+                  <span>Toccate la coordinata votata a maggioranza sul telefono</span>
+                </div>
+              </div>
+            </div>
+            <p class="scene-caption" id="caption-scene-3">
+              "Il telefono va al centro del tavolo. Dite una sola parola indizio a testa, discutete e votate prima che scada il tempo..."
+            </p>
+          </div>
+
+          <!-- Scene 4: Il Finale -->
+          <div class="briefing-scene" id="briefing-scene-4">
+            <div class="scene-badge">SCENA 4 / 4 • IL FINALE DI MISSIONE</div>
+            <div class="scene-finale-duel">
+              <div class="finale-side sniper-side">
+                <div class="finale-icon">🎯</div>
+                <strong>1. ATTENTATO</strong>
+                <small>Gli Infiltrati sparano: se beccano l'Archivista vincono all'istante!</small>
+              </div>
+              <div class="finale-vs">VS</div>
+              <div class="finale-side decrypt-side">
+                <div class="finale-icon">📡</div>
+                <strong>2. DECRITTAZIONE</strong>
+                <small>Se l'Archivista si salva, i Leali vincono con 2+ coordinate giuste!</small>
+              </div>
+            </div>
+            <p class="scene-caption" id="caption-scene-4">
+              "Alla fine gli Infiltrati possono assassinare l'Archivista per rubare la vittoria. Altrimenti, decrittazione finale!"
+            </p>
+          </div>
+        </div>
+
+        <!-- Progress Timeline Bar -->
+        <div class="briefing-progress-track">
+          <div class="briefing-progress-seg active" id="prog-seg-1"></div>
+          <div class="briefing-progress-seg" id="prog-seg-2"></div>
+          <div class="briefing-progress-seg" id="prog-seg-3"></div>
+          <div class="briefing-progress-seg" id="prog-seg-4"></div>
+        </div>
+
+        <!-- Player Controls Bar -->
+        <div class="briefing-controls-bar">
+          <button id="btn-briefing-prev" class="btn-briefing-nav" type="button">◀ Prec</button>
+          <button id="btn-briefing-play" class="btn-briefing-play" type="button">⏸ Pausa</button>
+          <button id="btn-briefing-next" class="btn-briefing-nav" type="button">Avanti ▶</button>
         </div>
       </div>
     </div>

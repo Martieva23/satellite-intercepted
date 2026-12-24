@@ -939,6 +939,51 @@ function setupModalsAndSettings() {
   if (btnCloseInstall) btnCloseInstall.addEventListener('click', closeInstallModal);
   if (btnCloseInstallConfirm) btnCloseInstallConfirm.addEventListener('click', closeInstallModal);
 
+  // Briefing Controls
+  const btnOpenBriefing = document.getElementById('btn-open-briefing');
+  const btnCloseBriefing = document.getElementById('btn-briefing-close');
+  const btnBriefingPlay = document.getElementById('btn-briefing-play');
+  const btnBriefingMute = document.getElementById('btn-briefing-mute');
+  const btnBriefingPrev = document.getElementById('btn-briefing-prev');
+  const btnBriefingNext = document.getElementById('btn-briefing-next');
+
+  if (btnOpenBriefing) {
+    btnOpenBriefing.addEventListener('click', () => {
+      soundFX.tap();
+      openBriefing();
+    });
+  }
+
+  if (btnCloseBriefing) {
+    btnCloseBriefing.addEventListener('click', () => {
+      soundFX.tap();
+      closeBriefing();
+    });
+  }
+
+  if (btnBriefingPlay) btnBriefingPlay.addEventListener('click', toggleBriefingPlay);
+  if (btnBriefingMute) btnBriefingMute.addEventListener('click', toggleBriefingMute);
+
+  if (btnBriefingPrev) {
+    btnBriefingPrev.addEventListener('click', () => {
+      soundFX.tap();
+      if (briefingState.scene > 1) {
+        goToBriefingScene(briefingState.scene - 1);
+      }
+    });
+  }
+
+  if (btnBriefingNext) {
+    btnBriefingNext.addEventListener('click', () => {
+      soundFX.tap();
+      if (briefingState.scene < briefingState.totalScenes) {
+        goToBriefingScene(briefingState.scene + 1);
+      } else {
+        closeBriefing();
+      }
+    });
+  }
+
   // Bottoni Schermata Finale
   const btnPlayAgain = document.getElementById('btn-play-again');
   const btnBackToSetup = document.getElementById('btn-back-to-setup');
@@ -959,6 +1004,156 @@ function setupModalsAndSettings() {
   // Bottone Inizia Partita
   const btnStart = document.getElementById('btn-start-game');
   if (btnStart) btnStart.addEventListener('click', startNewGame);
+}
+
+// ==========================================================================
+// CINEMATIC AI VIDEO & AUDIO BRIEFING CONTROLLER
+// ==========================================================================
+const briefingState = {
+  active: false,
+  scene: 1,
+  totalScenes: 4,
+  playing: false,
+  muted: false,
+  timer: null,
+  speechUtterance: null,
+  scripts: {
+    1: "Attenzione agenti. Un satellite militare sta trasmettendo tre coordinate segrete: un Luogo, un'Epoca e un Oggetto. Ma la nostra frequenza è stata intercettata da spie nemiche.",
+    2: "All'inizio del gioco ognuno riceve il proprio ruolo segreto. L'Archivista conosce le tre coordinate. La maggioranza di voi è composta da Agenti Leali ignari. Ma tra voi ci sono Infiltrati sabotatori che proveranno a depistarvi.",
+    3: "Il telefono va al centro del tavolo. A turno, ogni agente dice ad alta voce una sola parola indizio. Discutete prima che scada il timer e votate la coordinata della squadra. Nessun punto viene svelato durante i round per proteggere i vostri bluff!",
+    4: "Alla fine dei tre round, gli Infiltrati hanno un'ultima possibilità: se indovinano chi è l'Archivista e lo assassinano, vincono subito la partita! Altrimenti, il satellite decifra i dati. Trovate il vostro contatto. Buona fortuna agenti!"
+  }
+};
+
+function openBriefing() {
+  const modal = document.getElementById('modal-briefing');
+  if (!modal) return;
+  briefingState.active = true;
+  briefingState.playing = true;
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+  goToBriefingScene(1);
+}
+
+function closeBriefing() {
+  const modal = document.getElementById('modal-briefing');
+  briefingState.active = false;
+  briefingState.playing = false;
+  clearTimeout(briefingState.timer);
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+  if (modal) {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function goToBriefingScene(sceneNum) {
+  if (!briefingState.active) return;
+  briefingState.scene = sceneNum;
+  clearTimeout(briefingState.timer);
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+
+  soundFX.briefingTransition();
+
+  // Aggiorna scene attive
+  for (let i = 1; i <= briefingState.totalScenes; i++) {
+    const sceneEl = document.getElementById(`briefing-scene-${i}`);
+    const segEl = document.getElementById(`prog-seg-${i}`);
+    if (sceneEl) {
+      sceneEl.classList.toggle('active', i === sceneNum);
+    }
+    if (segEl) {
+      segEl.className = `briefing-progress-seg ${i === sceneNum ? 'active' : (i < sceneNum ? 'completed' : '')}`;
+    }
+  }
+
+  // Aggiorna testo bottone play
+  const playBtn = document.getElementById('btn-briefing-play');
+  if (playBtn) playBtn.innerHTML = briefingState.playing ? '⏸ Pausa' : '▶ Riprendi';
+
+  // Gestione Voce Narrante AI
+  const textToSpeak = briefingState.scripts[sceneNum];
+  if (!briefingState.muted && 'speechSynthesis' in window && textToSpeak) {
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    utterance.lang = 'it-IT';
+    utterance.rate = 1.0;
+    utterance.pitch = 0.92;
+    
+    // Prova a selezionare una voce italiana naturale se presente
+    const voices = window.speechSynthesis.getVoices();
+    const itVoice = voices.find(v => v.lang && v.lang.startsWith('it'));
+    if (itVoice) utterance.voice = itVoice;
+
+    utterance.onend = () => {
+      if (briefingState.active && briefingState.playing) {
+        briefingState.timer = setTimeout(() => {
+          if (briefingState.scene < briefingState.totalScenes) {
+            goToBriefingScene(briefingState.scene + 1);
+          } else {
+            closeBriefing();
+            showToast("Briefing completato! Sei pronto per la missione.", "success");
+          }
+        }, 1500);
+      }
+    };
+
+    utterance.onerror = () => {
+      scheduleFallbackTimer();
+    };
+
+    briefingState.speechUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+  } else {
+    scheduleFallbackTimer();
+  }
+}
+
+function scheduleFallbackTimer() {
+  if (briefingState.active && briefingState.playing) {
+    briefingState.timer = setTimeout(() => {
+      if (briefingState.scene < briefingState.totalScenes) {
+        goToBriefingScene(briefingState.scene + 1);
+      } else {
+        closeBriefing();
+      }
+    }, 9500);
+  }
+}
+
+function toggleBriefingPlay() {
+  soundFX.tap();
+  briefingState.playing = !briefingState.playing;
+  const playBtn = document.getElementById('btn-briefing-play');
+  if (playBtn) playBtn.innerHTML = briefingState.playing ? '⏸ Pausa' : '▶ Riprendi';
+
+  if (!briefingState.playing) {
+    clearTimeout(briefingState.timer);
+    if (window.speechSynthesis) window.speechSynthesis.pause();
+  } else {
+    if (window.speechSynthesis && window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    } else {
+      goToBriefingScene(briefingState.scene);
+    }
+  }
+}
+
+function toggleBriefingMute() {
+  soundFX.tap();
+  briefingState.muted = !briefingState.muted;
+  const muteBtn = document.getElementById('btn-briefing-mute');
+  if (muteBtn) muteBtn.innerHTML = briefingState.muted ? '🔇' : '🔊';
+  
+  if (briefingState.muted && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+    scheduleFallbackTimer();
+  } else if (!briefingState.muted) {
+    goToBriefingScene(briefingState.scene);
+  }
 }
 
 // Utility Toast Feedback
