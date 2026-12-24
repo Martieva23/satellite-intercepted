@@ -1,4 +1,4 @@
-const CACHE_NAME = 'satellite-intercepted-v7';
+const CACHE_NAME = 'satellite-intercepted-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './database.js',
   './audio.js',
   './manifest.json',
+  './icons/satellite-logo.png',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png'
