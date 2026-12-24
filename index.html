@@ -52,8 +52,8 @@
         <h1 class="game-title">SATELLITE<span class="title-accent">INTERCEPTED</span></h1>
         
         <div class="header-btn-row">
-          <button class="btn-briefing-launch" id="btn-open-briefing" type="button">
-            🎬 Briefing Missione (Video & Voce)
+          <button class="btn-secondary" id="btn-open-briefing" type="button">
+            🎬 Briefing Video & Voce
           </button>
           <button class="btn-secondary btn-open-rules" type="button">
             📖 Regolamento
@@ -426,15 +426,15 @@
          ========================================== -->
     <div id="modal-briefing" class="briefing-overlay" aria-hidden="true">
       <div class="briefing-container">
-        <!-- Top Bar -->
+        <!-- Top Bar (Identica al Regolamento) -->
         <div class="briefing-top-bar">
-          <div class="briefing-telemetry">
-            <span class="status-pulse-dot"></span>
-            <span>AI TACTICAL BRIEFING // v2.4</span>
+          <div class="header-with-icon">
+            <span class="header-icon">🎬</span>
+            <h2>Briefing di Missione</h2>
           </div>
           <div class="briefing-top-actions">
             <button id="btn-briefing-mute" class="btn-briefing-icon" type="button" title="Muto / Attiva Voce">🔊</button>
-            <button id="btn-briefing-close" class="btn-briefing-close" type="button">✕ Esci</button>
+            <button id="btn-briefing-close" class="btn-close-modal" type="button">×</button>
           </div>
         </div>
 

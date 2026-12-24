@@ -2299,60 +2299,55 @@ input:checked + .slider:before {
 .briefing-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 6, 12, 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  z-index: 10000;
+  background: rgba(4, 6, 12, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 100;
   display: none;
   align-items: center;
   justify-content: center;
-  padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 12px) max(env(safe-area-inset-bottom), 12px) max(env(safe-area-inset-left), 12px);
+  padding: 16px;
   opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.25s ease, visibility 0.25s ease;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
   box-sizing: border-box;
 }
 
 .briefing-overlay.active {
   display: flex;
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
 }
 
 .briefing-container {
-  background: #090e18;
-  border: 1.5px solid var(--border-highlight);
-  box-shadow: 0 0 45px rgba(0, 240, 255, 0.25);
+  background: #0d1424;
+  border: 1px solid var(--border-highlight);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.85);
   border-radius: var(--radius-lg);
   width: 100%;
-  max-width: 620px;
-  max-height: 92vh;
+  max-width: 540px;
+  max-height: 86vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  position: relative;
+  animation: fadeInScale 0.2s ease-out;
   box-sizing: border-box;
 }
 
 .briefing-top-bar {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-card);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
-.briefing-telemetry {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--accent-cyan);
-  font-weight: 700;
-  letter-spacing: 0.5px;
+.briefing-top-bar h2 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #fff;
 }
 
 .briefing-top-actions {
