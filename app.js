@@ -3,15 +3,19 @@ import { soundFX } from './audio.js';
 
 // Stato globale dell'applicazione
 const state = {
-  players: JSON.parse(localStorage.getItem('satellite_players') || '["Marco", "Sara", "Luca", "Elena", "Davide", "Giulia"]'),
+  playerCount: parseInt(localStorage.getItem('satellite_player_count') || '6', 10),
+  storedNames: JSON.parse(localStorage.getItem('satellite_saved_names') || '[]'),
   settings: {
+    revealMode: localStorage.getItem('satellite_reveal_mode') || 'secret', // 'secret' | 'immediate'
     optionCount: parseInt(localStorage.getItem('satellite_opt_count') || '8', 10),
     timerDuration: parseInt(localStorage.getItem('satellite_timer_dur') || '60', 10),
     soundEnabled: localStorage.getItem('satellite_sound') !== 'false'
   },
+  tableMode: false,
   game: {
     active: false,
-    roles: {}, // { playerName: { role: 'archivist'|'loyalist'|'infiltrator', team: 'loyal'|'infiltrator' } }
+    players: [],
+    roles: {}, // { playerName: { role: 'archivist'|'loyalist'|'infiltrator', team: 'loyal'|'infiltrator', label: string } }
     infiltrators: [],
     archivist: '',
     secretCombination: {
@@ -19,28 +23,29 @@ const state = {
       epoca: '',
       oggetto: ''
     },
-    rounds: [], // [{ category: 'luoghi', target: '', options: [], speakerOrder: [], chosen: '', winner: '' }]
+    rounds: [], // [{ id, categoryName, target, options, speakerOrder, chosen, winner }]
     currentRoundIdx: 0,
     scores: { loyal: 0, infiltrators: 0 },
     passCurrentPlayerIdx: 0,
     timerInterval: null,
     timerSeconds: 60,
-    timerRunning: false
+    timerRunning: false,
+    assassinationOutcome: null // { success: boolean, target: string }
   }
 };
 
 soundFX.enabled = state.settings.soundEnabled;
 
-// Calcolo consigliato dei ruoli in base al numero di giocatori
-function getRecommendedRoles(playerCount) {
+// Calcolo consigliato dei ruoli
+function getRecommendedRoles(count) {
   let infiltrators = 1;
-  if (playerCount >= 6 && playerCount <= 8) {
+  if (count >= 6 && count <= 8) {
     infiltrators = 2;
-  } else if (playerCount >= 9) {
+  } else if (count >= 9) {
     infiltrators = 3;
   }
   const archivist = 1;
-  const loyalists = Math.max(0, playerCount - infiltrators - archivist);
+  const loyalists = Math.max(0, count - infiltrators - archivist);
   return { archivist, loyalists, infiltrators };
 }
 
@@ -54,60 +59,51 @@ function showView(viewId) {
   }
 }
 
-// Salva giocatori nel local storage
-function savePlayers() {
-  localStorage.setItem('satellite_players', JSON.stringify(state.players));
-  renderPlayerList();
-  renderRoleDistribution();
-}
+// Render Campi Nomi Giocatori in base al numero selezionato
+function renderPlayerInputFields() {
+  const grid = document.getElementById('player-fields-grid');
+  const countSelect = document.getElementById('select-player-count');
+  if (!grid || !countSelect) return;
 
-// Render lista giocatori nella schermata Setup
-function renderPlayerList() {
-  const container = document.getElementById('player-list');
-  const countBadge = document.getElementById('player-count-badge');
-  if (!container) return;
+  const count = parseInt(countSelect.value, 10);
+  state.playerCount = count;
+  localStorage.setItem('satellite_player_count', count.toString());
 
-  countBadge.textContent = `${state.players.length} Agenti`;
-  container.innerHTML = '';
+  grid.innerHTML = '';
 
-  state.players.forEach((name, index) => {
-    const item = document.createElement('div');
-    item.className = 'player-chip';
-    item.innerHTML = `
-      <span class="player-num">#${index + 1}</span>
-      <span class="player-name">${escapeHtml(name)}</span>
-      <button class="btn-remove-player" data-index="${index}" title="Rimuovi">×</button>
+  for (let i = 0; i < count; i++) {
+    const savedName = state.storedNames[i] || '';
+    const fieldWrapper = document.createElement('div');
+    fieldWrapper.className = 'player-field-cell';
+    fieldWrapper.innerHTML = `
+      <div class="field-label-row">
+        <span class="field-num">AGENTE #${i + 1}</span>
+      </div>
+      <input type="text" class="player-name-input" data-index="${i}" 
+             placeholder="Nome Agente ${i + 1}" 
+             value="${escapeHtml(savedName)}" 
+             maxlength="16" autocomplete="off" autocorrect="off">
     `;
-    container.appendChild(item);
-  });
+    grid.appendChild(fieldWrapper);
+  }
 
-  // Listener per rimozione
-  container.querySelectorAll('.btn-remove-player').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(btn.dataset.index, 10);
-      if (state.players.length <= 4) {
-        showToast("Servono almeno 4 agenti per la missione!", "warning");
-        return;
-      }
-      soundFX.tap();
-      state.players.splice(idx, 1);
-      savePlayers();
+  // Listener per salvare i nomi digitati
+  grid.querySelectorAll('.player-name-input').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const idx = parseInt(e.target.dataset.index, 10);
+      state.storedNames[idx] = e.target.value.trim();
+      localStorage.setItem('satellite_saved_names', JSON.stringify(state.storedNames));
     });
   });
 
-  // Validazione bottone avvio
-  const startBtn = document.getElementById('btn-start-game');
-  if (startBtn) {
-    startBtn.disabled = state.players.length < 4;
-  }
+  renderRoleDistribution();
 }
 
 // Render anteprima distribuzione ruoli
 function renderRoleDistribution() {
   const container = document.getElementById('role-distribution-preview');
   if (!container) return;
-  const count = state.players.length;
+  const count = state.playerCount;
   const { archivist, loyalists, infiltrators } = getRecommendedRoles(count);
 
   container.innerHTML = `
@@ -128,17 +124,34 @@ function renderRoleDistribution() {
   `;
 }
 
+// Recupera la lista pulita dei giocatori attuali
+function getActivePlayerList() {
+  const inputs = document.querySelectorAll('.player-name-input');
+  const list = [];
+  inputs.forEach((inp, idx) => {
+    const val = inp.value.trim();
+    list.push(val || `Agente ${idx + 1}`);
+  });
+  return list;
+}
+
 // Inizializza Nuova Partita
 function startNewGame() {
-  if (state.players.length < 4) {
-    showToast("Aggiungi almeno 4 agenti per avviare la missione!", "warning");
+  const players = getActivePlayerList();
+  
+  // Validazione nomi duplicati
+  const lowerNames = players.map(n => n.toLowerCase());
+  const hasDuplicates = lowerNames.some((item, index) => lowerNames.indexOf(item) !== index);
+  if (hasDuplicates) {
+    showToast("Ogni agente deve avere un nome univoco!", "warning");
     return;
   }
 
   soundFX.tap();
+  state.game.players = players;
 
   // Assegnazione ruoli casuali
-  const shuffledPlayers = [...state.players].sort(() => 0.5 - Math.random());
+  const shuffledPlayers = [...players].sort(() => 0.5 - Math.random());
   const { infiltrators: infiltratorCount } = getRecommendedRoles(shuffledPlayers.length);
 
   state.game.archivist = shuffledPlayers[0];
@@ -186,7 +199,7 @@ function startNewGame() {
       icon: '🌍',
       target: secretLuogo,
       options: luoghiPool,
-      speakerOrder: [...state.players].sort(() => 0.5 - Math.random()),
+      speakerOrder: [...players].sort(() => 0.5 - Math.random()),
       chosen: null,
       winner: null
     },
@@ -197,7 +210,7 @@ function startNewGame() {
       icon: '⏳',
       target: secretEpoca,
       options: epochePool,
-      speakerOrder: [...state.players].sort(() => 0.5 - Math.random()),
+      speakerOrder: [...players].sort(() => 0.5 - Math.random()),
       chosen: null,
       winner: null
     },
@@ -208,7 +221,7 @@ function startNewGame() {
       icon: '💎',
       target: secretOggetto,
       options: oggettiPool,
-      speakerOrder: [...state.players].sort(() => 0.5 - Math.random()),
+      speakerOrder: [...players].sort(() => 0.5 - Math.random()),
       chosen: null,
       winner: null
     }
@@ -217,6 +230,7 @@ function startNewGame() {
   state.game.scores = { loyal: 0, infiltrators: 0 };
   state.game.currentRoundIdx = 0;
   state.game.passCurrentPlayerIdx = 0;
+  state.game.assassinationOutcome = null;
   state.game.active = true;
 
   // Avvia il Pass & Play iniziale
@@ -227,8 +241,8 @@ function startNewGame() {
 // Render Schermata Pass & Play con Ruolo in Grande e Frase Immediata
 function renderPassScreen() {
   const currentIdx = state.game.passCurrentPlayerIdx;
-  const total = state.players.length;
-  const playerName = state.players[currentIdx];
+  const total = state.game.players.length;
+  const playerName = state.game.players[currentIdx];
   const roleInfo = state.game.roles[playerName];
 
   const passTargetName = document.getElementById('pass-target-name');
@@ -260,7 +274,6 @@ function renderPassScreen() {
     roleIcon.textContent = '🔑';
     roleTitle.textContent = "L'ARCHIVISTA";
     
-    // Frase chiave immediata
     rolePunchline.innerHTML = `
       <div class="punchline-main">"Conosci le 3 coordinate segrete. Guida la squadra senza farti scoprire dagli Infiltrati!"</div>
       <div class="punchline-sub">I tuoi compagni non sanno chi sei né cosa votare. Dai un indizio furbo a ogni round!</div>
@@ -284,7 +297,6 @@ function renderPassScreen() {
       ? `I tuoi complici infiltrati sono: <span class="highlight-ally">${otherInfiltrators.join(', ')}</span>.`
       : `Sei l'unico infiltrato in questa missione.`;
 
-    // Frase chiave immediata
     rolePunchline.innerHTML = `
       <div class="punchline-main">"Non conosci le coordinate. Sabota le votazioni e scopri chi è l'Archivista!"</div>
       <div class="punchline-sub">${alliesList}</div>
@@ -296,13 +308,12 @@ function renderPassScreen() {
       <div class="secret-item">2. <strong>Caccia all'Archivista:</strong> Ascolta bene chi guida la squadra. Alla fine potrete assassinarlo per rubare la vittoria!</div>
     `;
   } else {
-    // Agente Leale standard
+    // Agente Leale
     roleBadge.className = 'role-badge-tag loyal-tag';
     roleBadge.textContent = '🛡️ SQUADRA LEALE';
     roleIcon.textContent = '🛡️';
     roleTitle.textContent = "AGENTE LEALE";
 
-    // Frase chiave immediata
     rolePunchline.innerHTML = `
       <div class="punchline-main">"Non conosci le coordinate né i compagni. Trova l'Archivista e fidati dei suoi indizi!"</div>
       <div class="punchline-sub">Fai parte della maggioranza. Non farti depistare dalle trappole degli Infiltrati!</div>
@@ -341,7 +352,7 @@ function setupPassEvents() {
   confirmBtn.addEventListener('click', () => {
     soundFX.tap();
     state.game.passCurrentPlayerIdx++;
-    if (state.game.passCurrentPlayerIdx < state.players.length) {
+    if (state.game.passCurrentPlayerIdx < state.game.players.length) {
       renderPassScreen();
     } else {
       // Tutti hanno memorizzato il ruolo -> Avvia Round 1
@@ -358,7 +369,7 @@ function startRound(roundIdx) {
   // Configura interfaccia round
   document.getElementById('current-round-number').textContent = `ROUND ${roundIdx + 1} / 3`;
   document.getElementById('current-round-category').textContent = `${round.icon} ${round.categoryName}`;
-  updateScoreBoard();
+  document.getElementById('transmission-status-header').textContent = `📡 TRASMISSIONE ${roundIdx + 1}/3`;
 
   // Render Ordine di Parola
   const speakerContainer = document.getElementById('speaker-order-list');
@@ -367,7 +378,7 @@ function startRound(roundIdx) {
     const chip = document.createElement('div');
     chip.className = 'speaker-chip';
     chip.innerHTML = `
-      <span class="speaker-num">${idx + 1}</span>
+      <span class="speaker-num">#${idx + 1}</span>
       <span class="speaker-name">${escapeHtml(pName)}</span>
     `;
     speakerContainer.appendChild(chip);
@@ -393,12 +404,6 @@ function startRound(roundIdx) {
   // Reset e Avvio Timer
   resetTimer();
   showView('view-round');
-}
-
-// Aggiorna Tabellone Punteggio in alto
-function updateScoreBoard() {
-  document.getElementById('score-loyal').textContent = state.game.scores.loyal;
-  document.getElementById('score-infiltrators').textContent = state.game.scores.infiltrators;
 }
 
 // Gestione Timer
@@ -504,35 +509,46 @@ function resolveRoundChoice(chosenOption, round) {
   if (isCorrect) {
     round.winner = 'loyal';
     state.game.scores.loyal++;
-    soundFX.success();
   } else {
     round.winner = 'infiltrator';
     state.game.scores.infiltrators++;
-    soundFX.fail();
   }
 
-  // Render Schermata Risultato Round
+  const isSecretMode = (state.settings.revealMode === 'secret');
   const resCard = document.getElementById('round-result-card');
   const resTitle = document.getElementById('round-result-title');
   const resChosen = document.getElementById('round-result-chosen');
   const resTarget = document.getElementById('round-result-target');
-  const resScoreDiff = document.getElementById('round-result-point-badge');
+  const resPointBadge = document.getElementById('round-result-point-badge');
   const nextBtn = document.getElementById('btn-next-round-step');
 
   resChosen.textContent = chosenOption;
 
-  if (isCorrect) {
-    resCard.className = 'result-card success';
-    resTitle.textContent = '🎉 TRASMISSIONE CONFERMATA!';
-    resScoreDiff.textContent = '+1 Punto alla Squadra Leale';
-    resScoreDiff.className = 'point-badge loyal';
-    resTarget.innerHTML = `La coordinata segreta era esattamente <strong>${round.target}</strong>. Ottima decodifica!`;
+  if (isSecretMode) {
+    // MODALITÀ SEGRETA: Non svela se è giusto o sbagliato per proteggere il bluff!
+    soundFX.reveal();
+    resCard.className = 'result-card encrypted-card';
+    resPointBadge.textContent = '📡 DATO CRITTOGRAFATO NEL SATELLITE';
+    resPointBadge.className = 'point-badge encrypted-badge';
+    resTitle.textContent = 'SEGNALE INVIATO AL SATELLITE!';
+    resTarget.innerHTML = `La coordinata <strong>${chosenOption}</strong> è stata crittografata nel segnale.<br>Nessun punto viene rivelato ora per mantenere segreti i bluff. L'esito finale verrà decodificato alla fine!`;
   } else {
-    resCard.className = 'result-card fail';
-    resTitle.textContent = '🚨 MISSIONE SABOTATA!';
-    resScoreDiff.textContent = '+1 Punto alla Squadra Infiltrati';
-    resScoreDiff.className = 'point-badge infiltrator';
-    resTarget.innerHTML = `La coordinata corretta era: <strong>${round.target}</strong>.<br>Gli Infiltrati sono riusciti a depistare la trasmissione!`;
+    // MODALITÀ IMMEDIATA
+    if (isCorrect) {
+      soundFX.success();
+      resCard.className = 'result-card success';
+      resTitle.textContent = '🎉 TRASMISSIONE CONFERMATA!';
+      resPointBadge.textContent = '+1 Punto alla Squadra Leale';
+      resPointBadge.className = 'point-badge loyal';
+      resTarget.innerHTML = `La coordinata segreta era esattamente <strong>${round.target}</strong>.`;
+    } else {
+      soundFX.fail();
+      resCard.className = 'result-card fail';
+      resTitle.textContent = '🚨 MISSIONE SABOTATA!';
+      resPointBadge.textContent = '+1 Punto alla Squadra Infiltrati';
+      resPointBadge.className = 'point-badge infiltrator';
+      resTarget.innerHTML = `La coordinata corretta era: <strong>${round.target}</strong>.`;
+    }
   }
 
   const isLastRound = (state.game.currentRoundIdx === 2);
@@ -541,7 +557,7 @@ function resolveRoundChoice(chosenOption, round) {
   nextBtn.onclick = () => {
     soundFX.tap();
     if (isLastRound) {
-      handleGameConclusion();
+      renderAssassinationScreen();
     } else {
       startRound(state.game.currentRoundIdx + 1);
     }
@@ -550,30 +566,13 @@ function resolveRoundChoice(chosenOption, round) {
   showView('view-round-result');
 }
 
-// Conclusione Partita / Fase Assassinio
-function handleGameConclusion() {
-  const loyalScore = state.game.scores.loyal;
-  const infiltratorScore = state.game.scores.infiltrators;
-
-  if (infiltratorScore >= 2) {
-    // Vittoria Infiltrati per punteggio
-    renderGameOverScreen({
-      winnerTeam: 'infiltrator',
-      reason: 'Sabotaggio Strategico (Gli Infiltrati hanno ottenuto la maggioranza dei punti nei 3 round!)'
-    });
-  } else {
-    // I Leali hanno vinto almeno 2 round su 3! Si attiva la fase "Attentato all'Archivista"
-    renderAssassinationScreen();
-  }
-}
-
 // Render Schermata Fase Assassinio
 function renderAssassinationScreen() {
   const container = document.getElementById('assassination-player-list');
   container.innerHTML = '';
 
-  // Gli Infiltrati vedono tutti i giocatori candidati
-  const candidatePlayers = state.players.filter(p => !state.game.infiltrators.includes(p));
+  // Gli Infiltrati vedono tutti i candidati
+  const candidatePlayers = state.game.players.filter(p => !state.game.infiltrators.includes(p));
 
   candidatePlayers.forEach(pName => {
     const btn = document.createElement('button');
@@ -595,32 +594,44 @@ function renderAssassinationScreen() {
 // Conferma Bersaglio Assassinio
 function confirmAssassinationTarget(targetName) {
   const isArchivist = (targetName === state.game.archivist);
+  state.game.assassinationOutcome = { success: isArchivist, target: targetName };
 
   if (isArchivist) {
     soundFX.fail();
     renderGameOverScreen({
       winnerTeam: 'infiltrator',
-      reason: `Eliminazione dell'Archivista! Gli Infiltrati hanno individuato ed eliminato ${targetName}!`
+      reason: `Eliminazione dell'Archivista! Gli Infiltrati hanno individuato ${targetName} ed eliminato la fonte!`
     });
   } else {
-    soundFX.victory();
-    renderGameOverScreen({
-      winnerTeam: 'loyal',
-      reason: `Trionfo Assoluto dei Leali! Gli Infiltrati hanno fallito l'attentato incolpando ${targetName} (il vero Archivista era ${state.game.archivist})!`
-    });
+    // L'attentato è fallito: si decide la vittoria in base alle coordinate decifrate
+    const loyalScore = state.game.scores.loyal;
+    const infiltratorScore = state.game.scores.infiltrators;
+
+    if (loyalScore >= 2) {
+      soundFX.victory();
+      renderGameOverScreen({
+        winnerTeam: 'loyal',
+        reason: `Trionfo Assoluto dei Leali! I Leali hanno decodificato ${loyalScore} su 3 coordinate e l'attentato degli Infiltrati è fallito (incolpando ${targetName})!`
+      });
+    } else {
+      soundFX.fail();
+      renderGameOverScreen({
+        winnerTeam: 'infiltrator',
+        reason: `Vittoria per Sabotaggio! Gli Infiltrati hanno sviato con successo ${infiltratorScore} coordinate su 3!`
+      });
+    }
   }
 }
 
-// Render Schermata Finale Game Over
+// Render Schermata Finale Game Over con Decrittazione Dettagliata
 function renderGameOverScreen({ winnerTeam, reason }) {
   const title = document.getElementById('gameover-winner-title');
   const banner = document.getElementById('gameover-banner');
   const reasonText = document.getElementById('gameover-reason');
+  const breakdownContainer = document.getElementById('gameover-rounds-breakdown');
   const recapRoles = document.getElementById('gameover-roles-recap');
-  const recapCoords = document.getElementById('gameover-coords-recap');
 
   if (winnerTeam === 'loyal') {
-    soundFX.victory();
     banner.className = 'winner-banner loyal';
     title.textContent = '🛡️ TRIONFO DELLA SQUADRA LEALE!';
   } else {
@@ -630,16 +641,36 @@ function renderGameOverScreen({ winnerTeam, reason }) {
 
   reasonText.textContent = reason;
 
-  // Recap Coordinate
-  recapCoords.innerHTML = `
-    <div class="recap-coord-item"><strong>🌍 Luogo Segreto:</strong> ${state.game.secretCombination.luogo}</div>
-    <div class="recap-coord-item"><strong>⏳ Epoca Segreta:</strong> ${state.game.secretCombination.epoca}</div>
-    <div class="recap-coord-item"><strong>💎 Oggetto Segreto:</strong> ${state.game.secretCombination.oggetto}</div>
-  `;
+  // Breakdown dei 3 round (Decrittazione)
+  breakdownContainer.innerHTML = '';
+  state.game.rounds.forEach((round, idx) => {
+    const isSuccess = (round.winner === 'loyal');
+    const item = document.createElement('div');
+    item.className = `breakdown-round-card ${isSuccess ? 'success' : 'fail'}`;
+    item.innerHTML = `
+      <div class="breakdown-header">
+        <span class="breakdown-num">${round.icon} ROUND ${idx + 1}: ${round.categoryName}</span>
+        <span class="breakdown-status-badge ${isSuccess ? 'success' : 'fail'}">
+          ${isSuccess ? '✅ DECODIFICATO (Punto Leali)' : '🚨 SABOTATO (Punto Infiltrati)'}
+        </span>
+      </div>
+      <div class="breakdown-body">
+        <div class="breakdown-row">
+          <span class="row-label">Opzione Votata dal Gruppo:</span>
+          <span class="row-val chosen">${escapeHtml(round.chosen)}</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="row-label">Coordinata Reale Segreta:</span>
+          <span class="row-val target">${escapeHtml(round.target)}</span>
+        </div>
+      </div>
+    `;
+    breakdownContainer.appendChild(item);
+  });
 
-  // Recap Ruoli
+  // Recap Ruoli Giocatori
   recapRoles.innerHTML = '';
-  state.players.forEach(pName => {
+  state.game.players.forEach(pName => {
     const role = state.game.roles[pName];
     const item = document.createElement('div');
     item.className = `role-recap-chip ${role.team}`;
@@ -658,55 +689,29 @@ function renderGameOverScreen({ winnerTeam, reason }) {
   showView('view-game-over');
 }
 
-// Gestione Form Aggiungi Giocatore
-function setupPlayerForm() {
-  const form = document.getElementById('form-add-player');
-  const input = document.getElementById('input-player-name');
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = input.value.trim();
-    if (!name) return;
-    if (state.players.some(p => p.toLowerCase() === name.toLowerCase())) {
-      showToast("Questo agente è già in missione!", "warning");
-      return;
-    }
-    if (state.players.length >= 16) {
-      showToast("Massimo 16 agenti supportati!", "warning");
-      return;
-    }
-    soundFX.tap();
-    state.players.push(name);
-    input.value = '';
-    savePlayers();
-  });
-}
-
-// Gestione Modali e Impostazioni
+// Gestione Impostazioni & Modali
 function setupModalsAndSettings() {
-  // Modal Regole
-  const rulesModal = document.getElementById('modal-rules');
-  const btnOpenRules = document.querySelectorAll('.btn-open-rules');
-  const btnCloseRules = document.querySelectorAll('.btn-close-rules');
-
-  btnOpenRules.forEach(btn => {
-    btn.addEventListener('click', () => {
-      soundFX.tap();
-      rulesModal.classList.add('active');
-    });
-  });
-
-  btnCloseRules.forEach(btn => {
-    btn.addEventListener('click', () => {
-      soundFX.tap();
-      rulesModal.classList.remove('active');
-    });
-  });
-
-  // Modal Setup / Impostazioni Griglia e Timer
+  const selectPlayerCount = document.getElementById('select-player-count');
+  const selectRevealMode = document.getElementById('select-reveal-mode');
   const selectOptCount = document.getElementById('select-option-count');
   const selectTimerDur = document.getElementById('select-timer-duration');
   const toggleSound = document.getElementById('toggle-sound-switch');
+
+  if (selectPlayerCount) {
+    selectPlayerCount.value = state.playerCount.toString();
+    selectPlayerCount.addEventListener('change', () => {
+      soundFX.tap();
+      renderPlayerInputFields();
+    });
+  }
+
+  if (selectRevealMode) {
+    selectRevealMode.value = state.settings.revealMode;
+    selectRevealMode.addEventListener('change', (e) => {
+      state.settings.revealMode = e.target.value;
+      localStorage.setItem('satellite_reveal_mode', e.target.value);
+    });
+  }
 
   if (selectOptCount) {
     selectOptCount.value = state.settings.optionCount.toString();
@@ -747,6 +752,38 @@ function setupModalsAndSettings() {
     soundFX.tap();
     state.game.timerSeconds += 30;
     updateTimerDisplay();
+  });
+
+  // Table Mode Toggle Button
+  const btnTableMode = document.getElementById('btn-toggle-table-mode');
+  const appRoot = document.getElementById('app-root');
+  if (btnTableMode && appRoot) {
+    btnTableMode.addEventListener('click', () => {
+      soundFX.tap();
+      state.tableMode = !state.tableMode;
+      appRoot.classList.toggle('table-mode-active', state.tableMode);
+      btnTableMode.classList.toggle('active', state.tableMode);
+      btnTableMode.textContent = state.tableMode ? '📱 Vista Normale' : '🖥️ Vista Tavolo';
+    });
+  }
+
+  // Modal Regole
+  const rulesModal = document.getElementById('modal-rules');
+  const btnOpenRules = document.querySelectorAll('.btn-open-rules');
+  const btnCloseRules = document.querySelectorAll('.btn-close-rules');
+
+  btnOpenRules.forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundFX.tap();
+      rulesModal.classList.add('active');
+    });
+  });
+
+  btnCloseRules.forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundFX.tap();
+      rulesModal.classList.remove('active');
+    });
   });
 
   // Bottoni Schermata Finale
@@ -802,9 +839,7 @@ function registerServiceWorker() {
 
 // Inizializzazione al caricamento della pagina
 document.addEventListener('DOMContentLoaded', () => {
-  renderPlayerList();
-  renderRoleDistribution();
-  setupPlayerForm();
+  renderPlayerInputFields();
   setupPassEvents();
   setupModalsAndSettings();
   registerServiceWorker();

@@ -25,7 +25,7 @@
   <div class="bg-fx-glow"></div>
 
   <!-- Main Container -->
-  <main class="app-container">
+  <main class="app-container" id="app-root">
 
     <!-- Top Classified Status Bar -->
     <div class="spy-telemetry-bar">
@@ -52,34 +52,48 @@
         
         <div class="header-btn-row">
           <button class="btn-secondary btn-open-rules" type="button">
-            📖 Regolamento & Guida Rapida
+            📖 Regolamento Completo & Guida Rapida
           </button>
         </div>
       </header>
 
-      <!-- Sezione Giocatori -->
+      <!-- Sezione Giocatori con Tendina Numero + Celle Nomi -->
       <div class="card-box setup-box">
         <div class="card-box-header">
           <div class="header-with-icon">
             <span class="header-icon">👥</span>
-            <h2>Agenti Operativi</h2>
+            <h2>Configura la Squadra</h2>
           </div>
-          <span class="badge" id="player-count-badge">6 Giocatori</span>
         </div>
 
-        <form id="form-add-player" class="player-input-row">
-          <input type="text" id="input-player-name" placeholder="Inserisci nome agente..." maxlength="15" autocomplete="off" autocorrect="off">
-          <button type="submit" class="btn-icon-add" title="Aggiungi Agente">+</button>
-        </form>
+        <!-- Selezione Numero Giocatori -->
+        <div class="player-count-selector-row">
+          <label for="select-player-count">Numero di Agenti:</label>
+          <select id="select-player-count" class="custom-select select-count">
+            <option value="4">4 Agenti</option>
+            <option value="5">5 Agenti</option>
+            <option value="6" selected>6 Agenti</option>
+            <option value="7">7 Agenti</option>
+            <option value="8">8 Agenti</option>
+            <option value="9">9 Agenti</option>
+            <option value="10">10 Agenti</option>
+            <option value="11">11 Agenti</option>
+            <option value="12">12 Agenti</option>
+          </select>
+        </div>
 
-        <div id="player-list" class="player-chips-container">
-          <!-- Popolato dinamicamente da JS -->
+        <!-- Griglia Celle per i Nomi -->
+        <div class="player-inputs-container">
+          <div class="input-instruction-label">Inserisci i nomi dei partecipanti:</div>
+          <div id="player-fields-grid" class="player-fields-grid">
+            <!-- Generate dinamicamente in base alla tendina -->
+          </div>
         </div>
 
         <!-- Anteprima Distribuzione Ruoli -->
         <div class="role-preview-container">
           <div class="role-preview-title">
-            <span>Ripartizione Segreta Forze in Campo:</span>
+            <span>Ripartizione Segreta Ruoli:</span>
           </div>
           <div id="role-distribution-preview" class="role-dist-grid">
             <!-- Popolato dinamicamente -->
@@ -97,6 +111,14 @@
         </div>
         
         <div class="settings-grid">
+          <div class="setting-item">
+            <label for="select-reveal-mode">Modalità Esito Round</label>
+            <select id="select-reveal-mode" class="custom-select">
+              <option value="secret" selected>🔒 Segreto fino alla fine (Massimo Bluff)</option>
+              <option value="immediate">👁️ Rivelazione Immediata dopo ogni round</option>
+            </select>
+          </div>
+
           <div class="setting-item">
             <label for="select-option-count">Opzioni per Round</label>
             <select id="select-option-count" class="custom-select">
@@ -150,7 +172,7 @@
       <div class="pass-header">
         <div class="pass-step-pill" id="pass-progress-indicator">AGENTE 1 DI 6</div>
         <div class="pass-prompt">PASSA IL TELEFONO A</div>
-        <h2 class="pass-player-name" id="pass-target-name">Marco</h2>
+        <h2 class="pass-player-name" id="pass-target-name">Agente 1</h2>
       </div>
 
       <div class="pass-card-wrapper">
@@ -162,7 +184,7 @@
             🔒
           </div>
           <h3>DOSSIER CLASSIFICATO</h3>
-          <p class="cover-warning">Solo <strong><span id="cover-agent-target">Marco</span></strong> può guardare questo schermo.</p>
+          <p class="cover-warning">Solo <strong><span id="cover-agent-target">Agente 1</span></strong> può guardare questo schermo.</p>
           <button id="btn-reveal-role" class="btn-primary btn-reveal" type="button">
             👁️ SBLOCCA IL TUO DOSSIER
           </button>
@@ -221,16 +243,13 @@
           🌍 Luogo Geografico
         </div>
 
-        <div class="score-hud">
-          <div class="score-team loyal">
-            <span class="team-label">🔵 LEALI</span>
-            <span class="team-pts" id="score-loyal">0</span>
+        <div class="round-hud-actions">
+          <div class="transmission-status-badge" id="transmission-status-header">
+            📡 TRASMISSIONE 1/3
           </div>
-          <div class="score-vs">vs</div>
-          <div class="score-team infiltrator">
-            <span class="team-label">🔴 INFILTRATI</span>
-            <span class="team-pts" id="score-infiltrators">0</span>
-          </div>
+          <button id="btn-toggle-table-mode" class="btn-table-mode" type="button" title="Ingrandisci carte per il tavolo">
+            🖥️ Vista Tavolo
+          </button>
         </div>
       </header>
 
@@ -268,28 +287,28 @@
         💡 <strong>Regola:</strong> Ognuno dice 1 parola indizio a turno. Poi discutete insieme e selezionate la coordinata votata dal gruppo!
       </div>
 
-      <!-- Griglia delle Opzioni -->
+      <!-- Griglia delle Opzioni (Adattiva con Carte Grandi) -->
       <div id="options-grid" class="options-grid">
         <!-- Carte popolate dinamicamente -->
       </div>
     </section>
 
     <!-- ==========================================
-         VIEW 4: ESITO DEL ROUND
+         VIEW 4: CONFERMA REGISTRAZIONE ROUND
          ========================================== -->
     <section id="view-round-result" class="view">
       <div class="result-container">
-        <div id="round-result-card" class="result-card success">
-          <div id="round-result-point-badge" class="point-badge loyal">+1 Punto Leali</div>
-          <h2 id="round-result-title">TRASMISSIONE CONFERMATA!</h2>
+        <div id="round-result-card" class="result-card encrypted-card">
+          <div id="round-result-point-badge" class="point-badge encrypted-badge">📡 DATO CRITTOGRAFATO</div>
+          <h2 id="round-result-title">DATO INVIATO AL SATELLITE!</h2>
           
           <div class="result-details">
             <div class="detail-row">
-              <span class="detail-label">Opzione Selezionata dal Gruppo:</span>
+              <span class="detail-label">Scelta Registrata dal Gruppo:</span>
               <span id="round-result-chosen" class="detail-value highlight">Venezia</span>
             </div>
             <p id="round-result-target" class="result-explanation">
-              La coordinata segreta era esattamente Venezia!
+              Il segnale è stato inviato e crittografato. L'esito finale della decodifica verrà svelato al termine di tutte e 3 le trasmissioni per preservare i bluff!
             </p>
           </div>
         </div>
@@ -307,7 +326,7 @@
       <div class="alert-box">
         <div class="alert-icon">🚨</div>
         <h2>PROTOCOLLO ASSASSINIO ATTIVATO!</h2>
-        <p>I Leali hanno completato la trasmissione, ma gli <strong>Infiltrati</strong> hanno una sola mossa segreta per ribaltare l'esito della partita!</p>
+        <p>Tutte le coordinate sono state inviate. Gli <strong>Infiltrati</strong> hanno una sola mossa segreta per eliminare l'Archivista!</p>
       </div>
 
       <div class="card-box assassination-box">
@@ -322,7 +341,7 @@
     </section>
 
     <!-- ==========================================
-         VIEW 6: GAME OVER & RECAP COMPLETO
+         VIEW 6: GAME OVER & DECRITTAZIONE FINALE
          ========================================== -->
     <section id="view-game-over" class="view">
       <div id="gameover-banner" class="winner-banner loyal">
@@ -331,16 +350,16 @@
         <p id="gameover-reason" class="winner-reason"></p>
       </div>
 
-      <!-- Recap Coordinate Segrete -->
+      <!-- Tabellone Decrittazione Finale delle 3 Coordinate -->
       <div class="card-box">
         <div class="card-box-header">
           <div class="header-with-icon">
-            <span class="header-icon">🔑</span>
-            <h3>Coordinate Segrete Decifrate</h3>
+            <span class="header-icon">📡</span>
+            <h3>Esito Decrittazione Coordinate (3 Round)</h3>
           </div>
         </div>
-        <div id="gameover-coords-recap" class="coords-recap-list">
-          <!-- Popolato dinamicamente -->
+        <div id="gameover-rounds-breakdown" class="rounds-breakdown-list">
+          <!-- Popolato dinamicamente con ogni scelta vs coordinata reale -->
         </div>
       </div>
 
@@ -359,10 +378,10 @@
 
       <div class="gameover-actions">
         <button id="btn-play-again" class="btn-primary btn-cta" type="button">
-          🔄 Rigioca Subito (Stessi Giocatori)
+          🔄 Nuova Missione (Stessi Agenti)
         </button>
         <button id="btn-back-to-setup" class="btn-secondary" type="button">
-          ⚙️ Modifica Giocatori / Parametri
+          ⚙️ Modifica Squadra / Impostazioni
         </button>
       </div>
     </section>
@@ -387,8 +406,13 @@
         <div class="rules-section-card">
           <div class="rules-sec-title">🎯 L'OBIETTIVO DEL GIOCO</div>
           <p>
-            Un satellite militare sta trasmettendo <strong>3 Coordinate Segrete</strong> (1. <em>Luogo</em>, 2. <em>Epoca Storica</em>, 3. <em>Oggetto/Artefatto</em>).<br>
-            I giocatori si dividono segretamente in 2 fazioni opposte: <strong>I Leali</strong> (maggioranza) e <strong>Gli Infiltrati</strong> (minoranza).
+            Un satellite militare sta trasmettendo <strong>3 Coordinate Segrete</strong>:
+            <br>• <strong>Round 1:</strong> 🌍 <em>Luogo Geografico</em>
+            <br>• <strong>Round 2:</strong> ⏳ <em>Epoca Storica</em>
+            <br>• <strong>Round 3:</strong> 💎 <em>Oggetto / Artefatto</em>
+          </p>
+          <p>
+            I giocatori si dividono segretamente in 2 fazioni opposte: <strong>I Leali</strong> (maggioranza ignara) e <strong>Gli Infiltrati</strong> (minoranza complice).
           </p>
         </div>
 
@@ -399,8 +423,8 @@
             <div class="role-explain-header">
               <span class="role-badge-tag loyal-archivist">🔑 L'ARCHIVISTA (Leale speciale - 1 giocatore)</span>
             </div>
-            <p><strong>Cosa sa:</strong> Conosce l'esatta combinazione segreta di tutte e 3 le coordinate.<br>
-            <strong>Cosa NON sa:</strong> Non conosce i suoi alleati né chi sono gli infiltrati.<br>
+            <p><strong>Cosa sa:</strong> Conosce in anticipo l'esatta combinazione segreta di tutte e 3 le coordinate.<br>
+            <strong>Cosa NON sa:</strong> Non conosce i suoi alleati leali né chi sono gli infiltrati.<br>
             <strong>Missione:</strong> Guidare i compagni verso le opzioni corrette con indizi intelligenti, <em>senza farsi notare</em> dai sabotatori nemici.</p>
           </div>
 
@@ -417,7 +441,7 @@
             <div class="role-explain-header">
               <span class="role-badge-tag infiltrator-tag">🎭 L'INFILTRATO (Minoranza, es. 2 giocatori)</span>
             </div>
-            <p><strong>Cosa sa:</strong> Conosce l'identità dei propri complici Infiltrati.<br>
+            <p><strong>Cosa sa:</strong> Conosce l'identità dei propri complici Infiltrati al tavolo.<br>
             <strong>Cosa NON sa:</strong> Non conosce le coordinate segrete né chi è l'Archivista.<br>
             <strong>Missione:</strong> Confondere le votazioni spingendo su opzioni sbagliate e individuare chi è l'Archivista per assassinarlo alla fine.</p>
           </div>
@@ -425,35 +449,37 @@
 
         <div class="rules-section-card">
           <div class="rules-sec-title">🕹️ SVOLGIMENTO DEI 3 ROUND</div>
-          <p>La partita si articola in 3 round veloci:</p>
+          <p>Il telefono va posizionato al centro del tavolo (oppure ruotato in orizzontale con la <strong>Vista Tavolo</strong> per vedere le carte giganti):</p>
           <ol class="rules-numbered-list">
-            <li><strong>Giro di Indizi ad Alta Voce:</strong> Il telefono mostra una lista di opzioni (es. 8 Luoghi) e stabilisce un ordine di parola casuale. A turno, <strong>ogni giocatore deve dire AD ALTA VOCE UNA SOLA PAROLA indizio</strong> (vietato pronunciare le parole presenti sullo schermo).</li>
-            <li><strong>Discussione Tattica:</strong> Parte il timer (es. 60s). Si discutono le parole dette: <em>"Perché Luca ha detto 'Sabbia'?", "Chi sta cercando di sviare su Sahara?"</em>.</li>
-            <li><strong>Scelta Definitiva del Gruppo:</strong> Si vota a maggioranza e si tocca la casella prescelta sul telefono.
-              <br>• Se è la coordinata giusta ➔ <strong>+1 Punto Leali</strong>.
-              <br>• Se è una coordinata errata ➔ <strong>+1 Punto Infiltrati</strong>.
-            </li>
+            <li><strong>Giro di Indizi ad Alta Voce:</strong> Il telefono mostra una lista di opzioni (es. 8 Luoghi) e stabilisce un ordine di parola casuale (es. <em>1. Marco ➔ 2. Sara ➔ 3. Luca...</em>). A turno, <strong>ogni giocatore deve dire AD ALTA VOCE UNA SOLA PAROLA indizio</strong> (è vietato pronunciare le parole presenti sullo schermo).</li>
+            <li><strong>Discussione Tattica:</strong> Si avvia il timer di discussione (es. 60s). Si discutono le parole dette per capire chi dice la verità e chi sta provando a sviare.</li>
+            <li><strong>Scelta Definitiva del Gruppo:</strong> Si vota a maggioranza e si tocca la casella prescelta sul telefono.</li>
+            <li><strong>Registrazione Crittografata:</strong> Il dato viene inviato e crittografato nel satellite. <em>Nessun punto viene rivelato durante i round</em>, così nessuno sa con certezza chi ha mentito e i bluff restano intatti fino alla fine!</li>
           </ol>
         </div>
 
         <div class="rules-section-card alert-rules-card">
-          <div class="rules-sec-title">🚨 IL COLPO DI SCENA: L'ASSASSINIO</div>
+          <div class="rules-sec-title">🚨 IL FINALE: L'ASSASSINIO & LA DECRITTAZIONE</div>
           <p>
-            Se i <strong>Leali</strong> vincono per punteggio (ottenendo almeno 2 round su 3), gli <strong>Infiltrati</strong> prendono il telefono per la loro mossa finale:
+            Al termine dei 3 round si aprono le due fasi conclusive:
           </p>
           <p>
-            Votano insieme un nome: <strong>Chi è l'Archivista?</strong>
-            <br>• Se indovinano ➔ <strong>L'Archivista viene eliminato e gli INFILTRATI VINCONO LA PARTITA!</strong>
-            <br>• Se sbagliano ➔ <strong>I LEALI CONFERMANO IL TRIONFO TOTALE!</strong>
+            <strong>1. Attentato degli Infiltrati:</strong> Gli Infiltrati prendono il telefono ed esprimono un solo voto segreto su chi ritengono essere l'Archivista:
+            <br>• Se indovinano ➔ <strong>L'Archivista viene eliminato e gli INFILTRATI VINCONO LA PARTITA ALL'ISTANTE!</strong>
+          </p>
+          <p>
+            <strong>2. Decrittazione Finale:</strong> Se l'Archivista non viene scoperto, il satellite decifra tutte e 3 le coordinate trasmesse:
+            <br>• Se i <strong>Leali</strong> hanno indovinato almeno 2 coordinate su 3 ➔ <strong>TRIONFO DEI LEALI!</strong>
+            <br>• Se gli <strong>Infiltrati</strong> hanno sabotato almeno 2 coordinate su 3 ➔ <strong>VITTORIA DEGLI INFILTRATI!</strong>
           </p>
         </div>
 
         <div class="rules-section-card">
           <div class="rules-sec-title">💡 CONSIGLI STRATEGICI</div>
           <ul>
-            <li><strong>Per l'Archivista:</strong> Non dare indizi troppo banali al primo secondo, altrimenti gli infiltrati ti scopriranno subito!</li>
-            <li><strong>Per gli Agenti Leali:</strong> Fate scudo all'Archivista! Se capite una coordinata, rafforzatela con altre parole simili per confondere i nemici.</li>
-            <li><strong>Per gli Infiltrati:</strong> Fate sponda tra di voi; supportate a vicenda un'opzione falsa per sembrare voi i veri leali!</li>
+            <li><strong>Per l'Archivista:</strong> Non dare indizi troppo banali o palesi, altrimenti gli infiltrati capiranno subito il tuo ruolo!</li>
+            <li><strong>Per gli Agenti Leali:</strong> Fate scudo all'Archivista! Se intuite una coordinata corretta, rafforzatela quando tocca a voi con parole simili per confondere i nemici.</li>
+            <li><strong>Per gli Infiltrati:</strong> Fate sponda tra complici; supportate a vicenda un'opzione falsa per far credere ai leali ignari che uno di voi sia l'Archivista!</li>
           </ul>
         </div>
 
@@ -512,7 +538,7 @@
       <div class="confirm-icon">📡</div>
       <h3>Confermi la trasmissione del dato?</h3>
       <div id="modal-choice-name" class="modal-highlight-name">Venezia</div>
-      <p class="confirm-warning">Questa scelta verrà inviata al satellite e non potrà essere modificata.</p>
+      <p class="confirm-warning">Questa scelta verrà inviata al satellite e registrata per la decrittazione finale.</p>
       <div class="confirm-buttons">
         <button id="btn-cancel-selection" class="btn-secondary" type="button">Annulla</button>
         <button id="btn-confirm-selection" class="btn-primary" type="button">Conferma Voto</button>
