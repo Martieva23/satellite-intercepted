@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070a10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Satellite Intercepted">
+  <title>SATELLITE INTERCEPTED // Top Secret Spy Game</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Spy Cyber Overlay FX -->
+  <div class="bg-fx-grid"></div>
+  <div class="bg-fx-scanline"></div>
+  <div class="bg-fx-vignette"></div>
+  <div class="bg-fx-glow"></div>
+
+  <!-- Main Container -->
+  <main class="app-container">
+
+    <!-- Top Classified Status Bar -->
+    <div class="spy-telemetry-bar">
+      <div class="telemetry-left">
+        <span class="status-pulse-dot"></span>
+        <span class="telemetry-code">SYS.STATUS: OPERATIONAL</span>
+      </div>
+      <div class="telemetry-right">
+        <span class="classified-stamp">TOP SECRET // LEVEL 5</span>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         VIEW 1: SETUP E GESTIONE GIOCATORI
+         ========================================== -->
+    <section id="view-setup" class="view active">
+      <header class="app-header">
+        <div class="radar-badge">
+          <div class="radar-ping"></div>
+          <span>PARTY GAME DI SPIONAGGIO & DEDUZIONE</span>
+        </div>
+        <h1 class="game-title">SATELLITE<span class="title-accent">INTERCEPTED</span></h1>
+        <p class="game-subtitle">Decifra le coordinate crittografate. Smaschera gli infiltrati prima che sia troppo tardi.</p>
+        
+        <div class="header-btn-row">
+          <button class="btn-secondary btn-open-rules" type="button">
+            📖 Regolamento & Guida Rapida
+          </button>
+        </div>
+      </header>
+
+      <!-- Sezione Giocatori -->
+      <div class="card-box setup-box">
+        <div class="card-box-header">
+          <div class="header-with-icon">
+            <span class="header-icon">👥</span>
+            <h2>Agenti Operativi</h2>
+          </div>
+          <span class="badge" id="player-count-badge">6 Giocatori</span>
+        </div>
+
+        <form id="form-add-player" class="player-input-row">
+          <input type="text" id="input-player-name" placeholder="Inserisci nome agente..." maxlength="15" autocomplete="off" autocorrect="off">
+          <button type="submit" class="btn-icon-add" title="Aggiungi Agente">+</button>
+        </form>
+
+        <div id="player-list" class="player-chips-container">
+          <!-- Popolato dinamicamente da JS -->
+        </div>
+
+        <!-- Anteprima Distribuzione Ruoli -->
+        <div class="role-preview-container">
+          <div class="role-preview-title">
+            <span>Ripartizione Segreta Forze in Campo:</span>
+          </div>
+          <div id="role-distribution-preview" class="role-dist-grid">
+            <!-- Popolato dinamicamente -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Impostazioni Missione -->
+      <div class="card-box settings-box">
+        <div class="card-box-header">
+          <div class="header-with-icon">
+            <span class="header-icon">⚙️</span>
+            <h2>Parametri di Missione</h2>
+          </div>
+        </div>
+        
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label for="select-option-count">Opzioni per Round</label>
+            <select id="select-option-count" class="custom-select">
+              <option value="6">6 Opzioni (Veloce)</option>
+              <option value="8" selected>8 Opzioni (Consigliato)</option>
+              <option value="9">9 Opzioni (Griglia 3x3)</option>
+              <option value="12">12 Opzioni (Esperto)</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label for="select-timer-duration">Timer Discussione</label>
+            <select id="select-timer-duration" class="custom-select">
+              <option value="45">45 Secondi (Frenetico)</option>
+              <option value="60" selected>60 Secondi (Standard)</option>
+              <option value="90">90 Secondi (Riflessivo)</option>
+              <option value="120">120 Secondi (Lungo)</option>
+            </select>
+          </div>
+
+          <div class="setting-item full-width toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-title">Effetti Sonori & Vibrazione Tattile</span>
+              <span class="toggle-sub">Beep di allarme, radar e suoni spionaggio</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-sound-switch" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button id="btn-start-game" class="btn-primary btn-cta btn-launch" type="button">
+          <span class="btn-icon-pulse">🔴</span> AVVIA MISSIONE
+        </button>
+      </div>
+
+      <!-- Banner Installazione PWA -->
+      <div class="install-pwa-banner">
+        <span>📲 Vuoi installare il gioco sul tuo smartphone gratis?</span>
+        <button type="button" class="btn-text-link" id="btn-open-install-guide">Come installare l'app</button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 2: PASS & PLAY (RIVELAZIONE RUOLI)
+         ========================================== -->
+    <section id="view-pass" class="view">
+      <div class="pass-header">
+        <div class="pass-step-pill" id="pass-progress-indicator">AGENTE 1 DI 6</div>
+        <div class="pass-prompt">PASSA IL TELEFONO A</div>
+        <h2 class="pass-player-name" id="pass-target-name">Marco</h2>
+      </div>
+
+      <div class="pass-card-wrapper">
+        <!-- Carta Coperta (Anti-Sbirciamento) -->
+        <div id="pass-card-hidden" class="secret-card-cover">
+          <div class="classified-watermark">CONFIDENTIAL</div>
+          <div class="cover-radar-icon">
+            <div class="radar-scan-line"></div>
+            🔒
+          </div>
+          <h3>DOSSIER CLASSIFICATO</h3>
+          <p class="cover-warning">Solo <strong><span id="cover-agent-target">Marco</span></strong> può guardare questo schermo.</p>
+          <button id="btn-reveal-role" class="btn-primary btn-reveal" type="button">
+            👁️ SBLOCCA IL TUO DOSSIER
+          </button>
+        </div>
+
+        <!-- Carta Rivelata con Ruolo in Grande e Frase Immediata -->
+        <div id="pass-card-revealed" class="secret-card-content hidden">
+          <div class="revealed-header-bar">
+            <div id="revealed-role-badge" class="role-badge-tag">
+              SQUADRA LEALE
+            </div>
+            <span class="classified-tag">EYES ONLY</span>
+          </div>
+
+          <!-- RUOLO IN GRANDE -->
+          <div class="role-hero-container">
+            <div id="revealed-role-icon" class="role-giant-icon">🔑</div>
+            <h1 id="revealed-role-title" class="role-giant-title">L'ARCHIVISTA</h1>
+          </div>
+
+          <!-- FRASE CHIAVE IMMEDIATA -->
+          <div id="revealed-role-punchline" class="role-punchline-box">
+            <!-- Frasetta inserita da JS -->
+          </div>
+          
+          <!-- Box dettagli segreti (Coordinate o Complici o Istruzioni) -->
+          <div id="revealed-secret-box" class="secret-info-box">
+            <!-- Dettagli generati dinamicamente -->
+          </div>
+
+          <button id="btn-hide-role" class="btn-secondary btn-sm" type="button">
+            🙈 Nascondi e Blocca Schermo
+          </button>
+        </div>
+      </div>
+
+      <div class="pass-footer">
+        <button id="btn-pass-confirm" class="btn-primary btn-cta hidden" type="button">
+          ✓ Ho Memorizzato ➔ Passa Avanti
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 3: IL ROUND DI GIOCO (DISCUSSIONE & GRIGLIA)
+         ========================================== -->
+    <section id="view-round" class="view">
+      <!-- HUD Superiore Cruscotto Spia -->
+      <header class="round-hud">
+        <div class="round-indicator">
+          <span class="round-label">FASE INTERCETTAZIONE</span>
+          <span class="round-val" id="current-round-number">ROUND 1 / 3</span>
+        </div>
+
+        <div class="round-category-badge" id="current-round-category">
+          🌍 Luogo Geografico
+        </div>
+
+        <div class="score-hud">
+          <div class="score-team loyal">
+            <span class="team-label">🔵 LEALI</span>
+            <span class="team-pts" id="score-loyal">0</span>
+          </div>
+          <div class="score-vs">vs</div>
+          <div class="score-team infiltrator">
+            <span class="team-label">🔴 INFILTRATI</span>
+            <span class="team-pts" id="score-infiltrators">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Ordine di Parola Casuale -->
+      <div class="card-box speaker-box">
+        <div class="speaker-header">
+          <span class="mic-icon">🎙️</span>
+          <span>ORDINE DI PAROLA (1 sola parola a testa in sequenza):</span>
+        </div>
+        <div id="speaker-order-list" class="speaker-list-row">
+          <!-- Popolato dinamicamente -->
+        </div>
+      </div>
+
+      <!-- Barra del Timer di Discussione -->
+      <div class="timer-container">
+        <div class="timer-display-row">
+          <div class="timer-left">
+            <span class="timer-icon">⏱️</span>
+            <span id="timer-time" class="timer-digits">1:00</span>
+          </div>
+          <div class="timer-btn-group">
+            <button id="btn-timer-toggle" class="btn-timer" type="button">▶ Avvia</button>
+            <button id="btn-timer-add30" class="btn-timer" type="button">+30s</button>
+            <button id="btn-timer-reset" class="btn-timer" type="button">↺</button>
+          </div>
+        </div>
+        <div class="timer-bar-track">
+          <div id="timer-progress-bar" class="timer-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Suggerimento Tattico -->
+      <div class="round-instruction-hint">
+        💡 <strong>Regola:</strong> Ognuno dice 1 parola indizio a turno. Poi discutete insieme e selezionate la coordinata votata dal gruppo!
+      </div>
+
+      <!-- Griglia delle Opzioni -->
+      <div id="options-grid" class="options-grid">
+        <!-- Carte popolate dinamicamente -->
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 4: ESITO DEL ROUND
+         ========================================== -->
+    <section id="view-round-result" class="view">
+      <div class="result-container">
+        <div id="round-result-card" class="result-card success">
+          <div id="round-result-point-badge" class="point-badge loyal">+1 Punto Leali</div>
+          <h2 id="round-result-title">TRASMISSIONE CONFERMATA!</h2>
+          
+          <div class="result-details">
+            <div class="detail-row">
+              <span class="detail-label">Opzione Selezionata dal Gruppo:</span>
+              <span id="round-result-chosen" class="detail-value highlight">Venezia</span>
+            </div>
+            <p id="round-result-target" class="result-explanation">
+              La coordinata segreta era esattamente Venezia!
+            </p>
+          </div>
+        </div>
+
+        <button id="btn-next-round-step" class="btn-primary btn-cta" type="button">
+          Prossimo Round ➔
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 5: FASE ATTENTATO / ASSASSINIO
+         ========================================== -->
+    <section id="view-assassination" class="view">
+      <div class="alert-box">
+        <div class="alert-icon">🚨</div>
+        <h2>PROTOCOLLO ASSASSINIO ATTIVATO!</h2>
+        <p>I Leali hanno completato la trasmissione, ma gli <strong>Infiltrati</strong> hanno una sola mossa segreta per ribaltare l'esito della partita!</p>
+      </div>
+
+      <div class="card-box assassination-box">
+        <div class="assassination-header-badge">🎯 OBIETTIVO INFILTRATI</div>
+        <h3>Chi è l'Archivista Segreto?</h3>
+        <p class="assassination-sub">Gli Infiltrati prendono il telefono in mano e selezionano il nome dell'agente che credono sia l'Archivista:</p>
+
+        <div id="assassination-player-list" class="target-grid">
+          <!-- Popolato dinamicamente con tutti i possibili candidati -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 6: GAME OVER & RECAP COMPLETO
+         ========================================== -->
+    <section id="view-game-over" class="view">
+      <div id="gameover-banner" class="winner-banner loyal">
+        <div class="winner-trophy">🏆</div>
+        <h1 id="gameover-winner-title">TRIONFO DELLA SQUADRA LEALE!</h1>
+        <p id="gameover-reason" class="winner-reason"></p>
+      </div>
+
+      <!-- Recap Coordinate Segrete -->
+      <div class="card-box">
+        <div class="card-box-header">
+          <div class="header-with-icon">
+            <span class="header-icon">🔑</span>
+            <h3>Coordinate Segrete Decifrate</h3>
+          </div>
+        </div>
+        <div id="gameover-coords-recap" class="coords-recap-list">
+          <!-- Popolato dinamicamente -->
+        </div>
+      </div>
+
+      <!-- Recap Ruoli Giocatori -->
+      <div class="card-box">
+        <div class="card-box-header">
+          <div class="header-with-icon">
+            <span class="header-icon">🎭</span>
+            <h3>Dossier Identità Svelate</h3>
+          </div>
+        </div>
+        <div id="gameover-roles-recap" class="roles-recap-grid">
+          <!-- Popolato dinamicamente -->
+        </div>
+      </div>
+
+      <div class="gameover-actions">
+        <button id="btn-play-again" class="btn-primary btn-cta" type="button">
+          🔄 Rigioca Subito (Stessi Giocatori)
+        </button>
+        <button id="btn-back-to-setup" class="btn-secondary" type="button">
+          ⚙️ Modifica Giocatori / Parametri
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       MODAL: REGOLAMENTO COMPLETO & GUIDA
+       ========================================== -->
+  <div id="modal-rules" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="header-with-icon">
+          <span class="header-icon">📖</span>
+          <h2>Regolamento: SATELLITE INTERCEPTED</h2>
+        </div>
+        <button class="btn-close-modal btn-close-rules" type="button">×</button>
+      </div>
+      
+      <div class="modal-body rules-content">
+        
+        <div class="rules-section-card">
+          <div class="rules-sec-title">🎯 L'OBIETTIVO DEL GIOCO</div>
+          <p>
+            Un satellite militare sta trasmettendo <strong>3 Coordinate Segrete</strong> (1. <em>Luogo</em>, 2. <em>Epoca Storica</em>, 3. <em>Oggetto/Artefatto</em>).<br>
+            I giocatori si dividono segretamente in 2 fazioni opposte: <strong>I Leali</strong> (maggioranza) e <strong>Gli Infiltrati</strong> (minoranza).
+          </p>
+        </div>
+
+        <div class="rules-section-card">
+          <div class="rules-sec-title">👥 I 3 RUOLI NEL DETTAGLIO</div>
+          
+          <div class="role-explain-item loyal-archivist-border">
+            <div class="role-explain-header">
+              <span class="role-badge-tag loyal-archivist">🔑 L'ARCHIVISTA (Leale speciale - 1 giocatore)</span>
+            </div>
+            <p><strong>Cosa sa:</strong> Conosce l'esatta combinazione segreta di tutte e 3 le coordinate.<br>
+            <strong>Cosa NON sa:</strong> Non conosce i suoi alleati né chi sono gli infiltrati.<br>
+            <strong>Missione:</strong> Guidare i compagni verso le opzioni corrette con indizi intelligenti, <em>senza farsi notare</em> dai sabotatori nemici.</p>
+          </div>
+
+          <div class="role-explain-item loyal-border">
+            <div class="role-explain-header">
+              <span class="role-badge-tag loyal-tag">🛡️ AGENTE LEALE (Maggioranza dei giocatori)</span>
+            </div>
+            <p><strong>Cosa sa:</strong> Sa solo di essere leale.<br>
+            <strong>Cosa NON sa:</strong> Non conosce le coordinate segrete né l'identità altrui.<br>
+            <strong>Missione:</strong> Ascoltare le parole di tutti, capire chi al tavolo sta agendo da vero Archivista e votare in blocco con lui contro i depistaggi.</p>
+          </div>
+
+          <div class="role-explain-item infiltrator-border">
+            <div class="role-explain-header">
+              <span class="role-badge-tag infiltrator-tag">🎭 L'INFILTRATO (Minoranza, es. 2 giocatori)</span>
+            </div>
+            <p><strong>Cosa sa:</strong> Conosce l'identità dei propri complici Infiltrati.<br>
+            <strong>Cosa NON sa:</strong> Non conosce le coordinate segrete né chi è l'Archivista.<br>
+            <strong>Missione:</strong> Confondere le votazioni spingendo su opzioni sbagliate e individuare chi è l'Archivista per assassinarlo alla fine.</p>
+          </div>
+        </div>
+
+        <div class="rules-section-card">
+          <div class="rules-sec-title">🕹️ SVOLGIMENTO DEI 3 ROUND</div>
+          <p>La partita si articola in 3 round veloci:</p>
+          <ol class="rules-numbered-list">
+            <li><strong>Giro di Indizi ad Alta Voce:</strong> Il telefono mostra una lista di opzioni (es. 8 Luoghi) e stabilisce un ordine di parola casuale. A turno, <strong>ogni giocatore deve dire AD ALTA VOCE UNA SOLA PAROLA indizio</strong> (vietato pronunciare le parole presenti sullo schermo).</li>
+            <li><strong>Discussione Tattica:</strong> Parte il timer (es. 60s). Si discutono le parole dette: <em>"Perché Luca ha detto 'Sabbia'?", "Chi sta cercando di sviare su Sahara?"</em>.</li>
+            <li><strong>Scelta Definitiva del Gruppo:</strong> Si vota a maggioranza e si tocca la casella prescelta sul telefono.
+              <br>• Se è la coordinata giusta ➔ <strong>+1 Punto Leali</strong>.
+              <br>• Se è una coordinata errata ➔ <strong>+1 Punto Infiltrati</strong>.
+            </li>
+          </ol>
+        </div>
+
+        <div class="rules-section-card alert-rules-card">
+          <div class="rules-sec-title">🚨 IL COLPO DI SCENA: L'ASSASSINIO</div>
+          <p>
+            Se i <strong>Leali</strong> vincono per punteggio (ottenendo almeno 2 round su 3), gli <strong>Infiltrati</strong> prendono il telefono per la loro mossa finale:
+          </p>
+          <p>
+            Votano insieme un nome: <strong>Chi è l'Archivista?</strong>
+            <br>• Se indovinano ➔ <strong>L'Archivista viene eliminato e gli INFILTRATI VINCONO LA PARTITA!</strong>
+            <br>• Se sbagliano ➔ <strong>I LEALI CONFERMANO IL TRIONFO TOTALE!</strong>
+          </p>
+        </div>
+
+        <div class="rules-section-card">
+          <div class="rules-sec-title">💡 CONSIGLI STRATEGICI</div>
+          <ul>
+            <li><strong>Per l'Archivista:</strong> Non dare indizi troppo banali al primo secondo, altrimenti gli infiltrati ti scopriranno subito!</li>
+            <li><strong>Per gli Agenti Leali:</strong> Fate scudo all'Archivista! Se capite una coordinata, rafforzatela con altre parole simili per confondere i nemici.</li>
+            <li><strong>Per gli Infiltrati:</strong> Fate sponda tra di voi; supportate a vicenda un'opzione falsa per sembrare voi i veri leali!</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-primary btn-close-rules" type="button">CHIUDI REGOLAMENTO E GIOCA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: GUIDA INSTALLAZIONE PWA
+       ========================================== -->
+  <div id="modal-install" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="header-with-icon">
+          <span class="header-icon">📲</span>
+          <h2>Installazione Gratuita su Telefono</h2>
+        </div>
+        <button class="btn-close-modal" id="btn-close-install" type="button">×</button>
+      </div>
+      <div class="modal-body install-guide-content">
+        <div class="platform-guide">
+          <h3>🍏 Su iPhone (Safari):</h3>
+          <ol>
+            <li>Apri il link del gioco con <strong>Safari</strong>.</li>
+            <li>Tocca in basso il pulsante <strong>Condividi</strong> (il quadrato con la freccia verso l'alto).</li>
+            <li>Scorri il menu e tocca <strong>"Aggiungi alla schermata Home"</strong>.</li>
+            <li>Tocca <strong>Aggiungi</strong> in alto a destra. L'app si aprirà a schermo intero come una vera app nativa!</li>
+          </ol>
+        </div>
+
+        <div class="platform-guide">
+          <h3>🤖 Su Android (Google Chrome):</h3>
+          <ol>
+            <li>Apri il link del gioco su <strong>Chrome</strong>.</li>
+            <li>Tocca l'icona con i <strong>tre puntini</strong> in alto a destra.</li>
+            <li>Tocca <strong>"Installa app"</strong> o <strong>"Aggiungi a schermata Home"</strong>.</li>
+            <li>Funzionerà anche completamente offline!</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btn-close-install-confirm" type="button">Ho Capito!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: CONFERMA SCELTA CARTA
+       ========================================== -->
+  <div id="modal-choice-confirm" class="modal-overlay">
+    <div class="modal-dialog confirm-dialog">
+      <div class="confirm-icon">📡</div>
+      <h3>Confermi la trasmissione del dato?</h3>
+      <div id="modal-choice-name" class="modal-highlight-name">Venezia</div>
+      <p class="confirm-warning">Questa scelta verrà inviata al satellite e non potrà essere modificata.</p>
+      <div class="confirm-buttons">
+        <button id="btn-cancel-selection" class="btn-secondary" type="button">Annulla</button>
+        <button id="btn-confirm-selection" class="btn-primary" type="button">Conferma Voto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifiche -->
+  <div id="app-toast" class="toast"></div>
+
+  <script type="module" src="app.js"></script>
+  <script>
+    document.getElementById('btn-open-install-guide').addEventListener('click', () => {
+      document.getElementById('modal-install').classList.add('active');
+    });
+    document.getElementById('btn-close-install').addEventListener('click', () => {
+      document.getElementById('modal-install').classList.remove('active');
+    });
+    document.getElementById('btn-close-install-confirm').addEventListener('click', () => {
+      document.getElementById('modal-install').classList.remove('active');
+    });
+  </script>
+</body>
+</html>
