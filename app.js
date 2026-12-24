@@ -4,7 +4,7 @@ import { soundFX } from './audio.js';
 // Stato globale dell'applicazione
 const state = {
   playerCount: parseInt(localStorage.getItem('satellite_player_count') || '6', 10),
-  storedNames: JSON.parse(localStorage.getItem('satellite_saved_names') || '[]'),
+  storedNames: [], // Solo in memoria: azzerati alla chiusura dell'app, mantenuti con "Gioca ancora"
   settings: {
     revealMode: localStorage.getItem('satellite_reveal_mode') || 'secret', // 'secret' | 'immediate'
     optionCount: parseInt(localStorage.getItem('satellite_opt_count') || '8', 10),
@@ -92,7 +92,6 @@ function renderPlayerInputFields() {
     input.addEventListener('input', (e) => {
       const idx = parseInt(e.target.dataset.index, 10);
       state.storedNames[idx] = e.target.value.trim();
-      localStorage.setItem('satellite_saved_names', JSON.stringify(state.storedNames));
     });
   });
 
