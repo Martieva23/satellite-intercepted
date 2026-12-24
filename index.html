@@ -116,10 +116,11 @@
         
         <div class="settings-grid">
           <div class="setting-item">
-            <label for="select-reveal-mode">Modalità Esito Round</label>
+            <label for="select-reveal-mode">Verdetto del Satellite</label>
             <select id="select-reveal-mode" class="custom-select">
-              <option value="secret" selected>🔒 Segreto fino alla fine (Massimo Bluff)</option>
-              <option value="immediate">👁️ Rivelazione Immediata dopo ogni round</option>
+              <option value="okko" selected>📡 OK / KO dopo ogni round</option>
+              <option value="answer">👁️ OK / KO con risposta giusta</option>
+              <option value="none">🔒 Nessuna informazione (Massimo Bluff)</option>
             </select>
           </div>
 
@@ -134,12 +135,12 @@
           </div>
 
           <div class="setting-item">
-            <label for="select-timer-duration">Timer Discussione</label>
+            <label for="select-timer-duration">Timer Giro Indizi</label>
             <select id="select-timer-duration" class="custom-select">
-              <option value="45">45 Secondi (Frenetico)</option>
-              <option value="60" selected>60 Secondi (Standard)</option>
-              <option value="90">90 Secondi (Riflessivo)</option>
-              <option value="120">120 Secondi (Lungo)</option>
+              <option value="60">60 Secondi (Frenetico)</option>
+              <option value="90">90 Secondi (Veloce)</option>
+              <option value="120" selected>120 Secondi (Standard)</option>
+              <option value="180">180 Secondi (Lungo)</option>
             </select>
           </div>
 
@@ -266,14 +267,18 @@
       <div class="card-box speaker-box">
         <div class="speaker-header">
           <span class="mic-icon">🎙️</span>
-          <span>ORDINE DI PAROLA (1 sola parola a testa in sequenza):</span>
+          <span>ORDINE DI PAROLA (1 parola a testa, si ricomincia finché c'è tempo):</span>
         </div>
         <div id="speaker-order-list" class="speaker-list-row">
           <!-- Popolato dinamicamente -->
         </div>
+        <div class="speaker-turn-row">
+          <span id="current-speaker-text" class="speaker-turn-text"></span>
+          <button id="btn-next-speaker" class="btn-timer" type="button">Prossimo ➔</button>
+        </div>
       </div>
 
-      <!-- Barra del Timer di Discussione -->
+      <!-- Barra del Timer del Giro Indizi -->
       <div class="timer-container">
         <div class="timer-display-row">
           <div class="timer-left">
@@ -311,9 +316,7 @@
               <span class="detail-label">Scelta Registrata dal Gruppo:</span>
               <span id="round-result-chosen" class="detail-value highlight">Venezia</span>
             </div>
-            <p id="round-result-target" class="result-explanation">
-              Il segnale è stato inviato e crittografato. L'esito finale della decodifica verrà svelato al termine di tutte e 3 le trasmissioni per preservare i bluff!
-            </p>
+            <p id="round-result-target" class="result-explanation"></p>
           </div>
         </div>
 
@@ -495,14 +498,14 @@
                 <div class="step-num">1</div>
                 <div class="step-body">
                   <strong>1 Parola Indizio</strong>
-                  <span>A turno ogni agente dice 1 sola parola ad alta voce</span>
+                  <span>A turno ogni agente dice 1 parola ad alta voce, e si ricomincia</span>
                 </div>
               </div>
               <div class="step-card">
                 <div class="step-num">2</div>
                 <div class="step-body">
-                  <strong>Discussione & Timer</strong>
-                  <span>Confrontatevi prima dello scadere dei 60 secondi</span>
+                  <strong>Giro a Tempo & Discussione</strong>
+                  <span>Parole a giro finché dura il timer, poi discutete</span>
                 </div>
               </div>
               <div class="step-card">
@@ -514,7 +517,7 @@
               </div>
             </div>
             <p class="scene-caption" id="caption-scene-3">
-              "Il telefono va al centro del tavolo. Dite una sola parola indizio a testa, discutete e votate prima che scada il tempo..."
+              "Il telefono va al centro del tavolo. Parte il timer: una parola indizio a testa, a giro, finché scade il tempo. Poi discutete e votate..."
             </p>
           </div>
 
@@ -531,7 +534,7 @@
               <div class="finale-side decrypt-side">
                 <div class="finale-icon">📡</div>
                 <strong>2. DECRITTAZIONE</strong>
-                <small>Se l'Archivista si salva, i Leali vincono con 2+ coordinate giuste!</small>
+                <small>Se l'Archivista si salva, i Leali vincono con 2 coordinate giuste!</small>
               </div>
             </div>
             <p class="scene-caption" id="caption-scene-4">
@@ -635,17 +638,17 @@
           <div class="rules-sec-title">🕹️ SVOLGIMENTO DEI 3 ROUND</div>
           <p>Il telefono va posizionato al centro del tavolo (oppure ruotato in orizzontale con la <strong>Vista Tavolo</strong> per vedere le carte giganti):</p>
           <ol class="rules-numbered-list">
-            <li><strong>Giro di Indizi ad Alta Voce:</strong> Il telefono mostra una lista di opzioni (es. 8 Luoghi) e stabilisce un ordine di parola casuale (es. <em>1. Marco ➔ 2. Sara ➔ 3. Luca...</em>). A turno, <strong>ogni giocatore deve dire AD ALTA VOCE UNA SOLA PAROLA indizio</strong> (è vietato pronunciare le parole presenti sullo schermo).</li>
-            <li><strong>Discussione Tattica:</strong> Si avvia il timer di discussione (es. 60s). Si discutono le parole dette per capire chi dice la verità e chi sta provando a sviare.</li>
+            <li><strong>Giro di Indizi a Tempo:</strong> Il telefono mostra una lista di opzioni (es. 8 Luoghi) e stabilisce un ordine di parola casuale (es. <em>1. Marco ➔ 2. Sara ➔ 3. Luca...</em>). Si avvia il timer: a turno, <strong>ogni giocatore dice AD ALTA VOCE UNA SOLA PAROLA indizio</strong> (è vietato pronunciare le parole presenti sullo schermo). Finito il giro si ricomincia dal primo, finché il timer non scade. Chi non ha una parola può passare, se il tavolo è d'accordo.</li>
+            <li><strong>Discussione Tattica:</strong> Scaduto il tempo si discute, senza limiti, le parole dette per capire chi dice la verità e chi sta provando a sviare.</li>
             <li><strong>Scelta Definitiva del Gruppo:</strong> Si vota a maggioranza e si tocca la casella prescelta sul telefono.</li>
-            <li><strong>Registrazione Crittografata:</strong> Il dato viene inviato e crittografato nel satellite. <em>Nessun punto viene rivelato durante i round</em>, così nessuno sa con certezza chi ha mentito e i bluff restano intatti fino alla fine!</li>
+            <li><strong>Verdetto del Satellite:</strong> Il dato viene inviato al satellite, che risponde <strong>OK</strong> (coordinata giusta, punto ai Leali) o <strong>KO</strong> (sbagliata, punto agli Infiltrati). Nelle impostazioni si può scegliere di vedere anche la risposta giusta, oppure di non ricevere nessun verdetto fino alla fine.</li>
           </ol>
         </div>
 
         <div class="rules-section-card alert-rules-card">
           <div class="rules-sec-title">🚨 IL FINALE: L'ASSASSINIO & LA DECRITTAZIONE</div>
           <p>
-            Al termine dei 3 round si aprono le due fasi conclusive:
+            Con il verdetto attivo la partita finisce appena una squadra arriva a <strong>2 punti</strong>: gli Infiltrati vincono subito, mentre se arrivano i Leali scatta l'attentato. Senza verdetto si giocano tutti e 3 i round e poi si aprono le due fasi conclusive:
           </p>
           <p>
             <strong>1. Attentato degli Infiltrati:</strong> Gli Infiltrati prendono il telefono ed esprimono un solo voto segreto su chi ritengono essere l'Archivista:

@@ -6,9 +6,9 @@ const state = {
   playerCount: parseInt(localStorage.getItem('satellite_player_count') || '6', 10),
   storedNames: [], // Solo in memoria: azzerati alla chiusura dell'app, mantenuti con "Gioca ancora"
   settings: {
-    revealMode: localStorage.getItem('satellite_reveal_mode') || 'secret', // 'secret' | 'immediate'
+    revealMode: localStorage.getItem('satellite_feedback_mode') || 'okko', // 'none' | 'okko' | 'answer'
     optionCount: parseInt(localStorage.getItem('satellite_opt_count') || '8', 10),
-    timerDuration: parseInt(localStorage.getItem('satellite_timer_dur') || '60', 10),
+    timerDuration: parseInt(localStorage.getItem('satellite_clue_timer') || '120', 10),
     soundEnabled: localStorage.getItem('satellite_sound') !== 'false'
   },
   tableMode: false,
@@ -25,6 +25,7 @@ const state = {
     },
     rounds: [], // [{ id, categoryName, target, options, speakerOrder, chosen, winner }]
     currentRoundIdx: 0,
+    currentSpeakerIdx: 0,
     scores: { loyal: 0, infiltrators: 0 },
     passCurrentPlayerIdx: 0,
     timerInterval: null,
@@ -390,6 +391,7 @@ function setupPassEvents() {
 // Avvio di un Round
 function startRound(roundIdx) {
   state.game.currentRoundIdx = roundIdx;
+  state.game.currentSpeakerIdx = 0;
   const round = state.game.rounds[roundIdx];
 
   // Configura interfaccia round
@@ -436,6 +438,26 @@ function startRound(roundIdx) {
   // Reset e Avvio Timer
   resetTimer();
   showView('view-round');
+}
+
+// Segnalino del turno di parola: evidenzia chi parla, o avvisa che il tempo è scaduto
+function updateSpeakerTurn() {
+  const round = state.game.rounds[state.game.currentRoundIdx];
+  const text = document.getElementById('current-speaker-text');
+  const nextBtn = document.getElementById('btn-next-speaker');
+  if (!round || !text) return;
+
+  const timeUp = state.game.timerSeconds <= 0;
+  const idx = state.game.currentSpeakerIdx % round.speakerOrder.length;
+
+  document.querySelectorAll('#speaker-order-list .speaker-chip').forEach((chip, i) => {
+    chip.classList.toggle('active', !timeUp && i === idx);
+  });
+
+  text.textContent = timeUp
+    ? '⏱️ Tempo scaduto: discutete e scegliete!'
+    : `🎙️ Tocca a: ${round.speakerOrder[idx]}`;
+  if (nextBtn) nextBtn.disabled = timeUp;
 }
 
 // Gestione Timer
@@ -486,6 +508,8 @@ function updateTimerDisplay() {
   }
 
   if (tbPlayBtn) tbPlayBtn.innerHTML = playLabel;
+
+  updateSpeakerTurn();
 }
 
 function toggleTimer() {
@@ -516,7 +540,7 @@ function toggleTimer() {
         state.game.timerRunning = false;
         updateTimerDisplay();
         soundFX.timeUp();
-        showToast("Tempo di discussione scaduto! È ora di selezionare la coordinata.", "warning");
+        showToast("Tempo scaduto! Ora discutete e selezionate la coordinata.", "warning");
       }
     }, 1000);
   }
@@ -614,7 +638,7 @@ function resolveRoundChoice(chosenOption, round) {
     state.game.scores.infiltrators++;
   }
 
-  const isSecretMode = (state.settings.revealMode === 'secret');
+  const feedbackMode = state.settings.revealMode;
   const resCard = document.getElementById('round-result-card');
   const resTitle = document.getElementById('round-result-title');
   const resChosen = document.getElementById('round-result-chosen');
@@ -624,40 +648,63 @@ function resolveRoundChoice(chosenOption, round) {
 
   resChosen.textContent = chosenOption;
 
-  if (isSecretMode) {
-    // MODALITÀ SEGRETA: Non svela se è giusto o sbagliato per proteggere il bluff!
+  if (feedbackMode === 'none') {
+    // NESSUNA INFORMAZIONE: non svela se è giusto o sbagliato per proteggere il bluff!
     soundFX.reveal();
     resCard.className = 'result-card encrypted-card';
     resPointBadge.textContent = '📡 DATO CRITTOGRAFATO NEL SATELLITE';
     resPointBadge.className = 'point-badge encrypted-badge';
     resTitle.textContent = 'SEGNALE INVIATO AL SATELLITE!';
-    resTarget.innerHTML = `La coordinata <strong>${chosenOption}</strong> è stata crittografata nel segnale.<br>Nessun punto viene rivelato ora per mantenere segreti i bluff. L'esito finale verrà decodificato alla fine!`;
+    resTarget.innerHTML = `La coordinata <strong>${escapeHtml(chosenOption)}</strong> è stata crittografata nel segnale.<br>Nessun punto viene rivelato ora per mantenere segreti i bluff. L'esito finale verrà decodificato alla fine!`;
   } else {
-    // MODALITÀ IMMEDIATA
+    // VERDETTO DEL SATELLITE: OK/KO, con o senza la risposta giusta
+    const showAnswer = (feedbackMode === 'answer');
     if (isCorrect) {
       soundFX.success();
       resCard.className = 'result-card success';
-      resTitle.textContent = '🎉 TRASMISSIONE CONFERMATA!';
+      resTitle.textContent = '✅ OK - TRASMISSIONE CONFERMATA!';
       resPointBadge.textContent = '+1 Punto alla Squadra Leale';
       resPointBadge.className = 'point-badge loyal';
-      resTarget.innerHTML = `La coordinata segreta era esattamente <strong>${round.target}</strong>.`;
+      resTarget.innerHTML = showAnswer
+        ? `La coordinata segreta era esattamente <strong>${escapeHtml(round.target)}</strong>.`
+        : `Il satellite conferma la coordinata <strong>${escapeHtml(chosenOption)}</strong>.`;
     } else {
       soundFX.fail();
       resCard.className = 'result-card fail';
-      resTitle.textContent = '🚨 MISSIONE SABOTATA!';
+      resTitle.textContent = '❌ KO - MISSIONE SABOTATA!';
       resPointBadge.textContent = '+1 Punto alla Squadra Infiltrati';
       resPointBadge.className = 'point-badge infiltrator';
-      resTarget.innerHTML = `La coordinata corretta era: <strong>${round.target}</strong>.`;
+      resTarget.innerHTML = showAnswer
+        ? `La coordinata corretta era: <strong>${escapeHtml(round.target)}</strong>.`
+        : `Il satellite respinge la coordinata <strong>${escapeHtml(chosenOption)}</strong>. La risposta giusta resta segreta.`;
     }
   }
 
+  // Con il verdetto attivo la partita finisce appena una squadra arriva a 2 punti
+  const { loyal: loyalScore, infiltrators: infiltratorScore } = state.game.scores;
+  const hasFeedback = (feedbackMode !== 'none');
+  const loyalsReached = hasFeedback && loyalScore >= 2;
+  const infiltratorsReached = hasFeedback && infiltratorScore >= 2;
   const isLastRound = (state.game.currentRoundIdx === 2);
-  nextBtn.textContent = isLastRound ? "Procedi al Protocollo Finale 🏁" : `Passa al Round ${state.game.currentRoundIdx + 2} ➔`;
+
+  if (loyalsReached || (!hasFeedback && isLastRound)) {
+    nextBtn.textContent = "Procedi al Protocollo Finale 🏁";
+  } else if (infiltratorsReached) {
+    nextBtn.textContent = "Vedi l'Esito Finale 🏁";
+  } else {
+    nextBtn.textContent = `Passa al Round ${state.game.currentRoundIdx + 2} ➔`;
+  }
 
   nextBtn.onclick = () => {
     soundFX.tap();
-    if (isLastRound) {
+    if (loyalsReached || (!hasFeedback && isLastRound)) {
       renderAssassinationScreen();
+    } else if (infiltratorsReached) {
+      soundFX.fail();
+      renderGameOverScreen({
+        winnerTeam: 'infiltrator',
+        reason: `Vittoria per Sabotaggio! Gli Infiltrati hanno sviato con successo ${infiltratorScore} coordinate su 3!`
+      });
     } else {
       startRound(state.game.currentRoundIdx + 1);
     }
@@ -744,6 +791,7 @@ function renderGameOverScreen({ winnerTeam, reason }) {
   // Breakdown dei 3 round (Decrittazione)
   breakdownContainer.innerHTML = '';
   state.game.rounds.forEach((round, idx) => {
+    if (round.chosen === null) return; // round non giocato (fine anticipata)
     const isSuccess = (round.winner === 'loyal');
     const item = document.createElement('div');
     item.className = `breakdown-round-card ${isSuccess ? 'success' : 'fail'}`;
@@ -817,7 +865,7 @@ function setupModalsAndSettings() {
     selectRevealMode.value = state.settings.revealMode;
     selectRevealMode.addEventListener('change', (e) => {
       state.settings.revealMode = e.target.value;
-      localStorage.setItem('satellite_reveal_mode', e.target.value);
+      localStorage.setItem('satellite_feedback_mode', e.target.value);
     });
   }
 
@@ -833,7 +881,7 @@ function setupModalsAndSettings() {
     selectTimerDur.value = state.settings.timerDuration.toString();
     selectTimerDur.addEventListener('change', (e) => {
       state.settings.timerDuration = parseInt(e.target.value, 10);
-      localStorage.setItem('satellite_timer_dur', e.target.value);
+      localStorage.setItem('satellite_clue_timer', e.target.value);
     });
   }
 
@@ -850,7 +898,13 @@ function setupModalsAndSettings() {
   const timerToggleBtn = document.getElementById('btn-timer-toggle');
   const timerResetBtn = document.getElementById('btn-timer-reset');
   const timerAdd30Btn = document.getElementById('btn-timer-add30');
+  const nextSpeakerBtn = document.getElementById('btn-next-speaker');
 
+  if (nextSpeakerBtn) nextSpeakerBtn.addEventListener('click', () => {
+    soundFX.tap();
+    state.game.currentSpeakerIdx++;
+    updateSpeakerTurn();
+  });
   if (timerToggleBtn) timerToggleBtn.addEventListener('click', toggleTimer);
   if (timerResetBtn) timerResetBtn.addEventListener('click', () => {
     soundFX.tap();
@@ -1019,8 +1073,8 @@ const briefingState = {
   scripts: {
     1: "Attenzione agenti. Un satellite militare sta trasmettendo tre coordinate segrete: un Luogo, un'Epoca e un Oggetto. Ma la nostra frequenza è stata intercettata da spie nemiche.",
     2: "All'inizio del gioco ognuno riceve il proprio ruolo segreto. L'Archivista conosce le tre coordinate. La maggioranza di voi è composta da Agenti Leali ignari. Ma tra voi ci sono Infiltrati sabotatori che proveranno a depistarvi.",
-    3: "Il telefono va al centro del tavolo. A turno, ogni agente dice ad alta voce una sola parola indizio. Discutete prima che scada il timer e votate la coordinata della squadra. Nessun punto viene svelato durante i round per proteggere i vostri bluff!",
-    4: "Alla fine dei tre round, gli Infiltrati hanno un'ultima possibilità: se indovinano chi è l'Archivista e lo assassinano, vincono subito la partita! Altrimenti, il satellite decifra i dati. Trovate il vostro contatto. Buona fortuna agenti!"
+    3: "Il telefono va al centro del tavolo. Parte il timer: a turno, ogni agente dice ad alta voce una sola parola indizio, e si ricomincia finché il tempo non scade. Poi discutete e votate la coordinata della squadra. Il satellite risponderà con un O.K. o un K.O.!",
+    4: "Quando i Leali arrivano a due coordinate giuste, gli Infiltrati hanno un'ultima possibilità: se indovinano chi è l'Archivista e lo assassinano, vincono subito la partita! Se invece sono gli Infiltrati ad arrivare a due, vincono sabotando la missione. Trovate il vostro contatto. Buona fortuna agenti!"
   }
 };
 
