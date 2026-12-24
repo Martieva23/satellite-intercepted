@@ -1,4 +1,4 @@
-const CACHE_NAME = 'satellite-intercepted-v11';
+const CACHE_NAME = 'satellite-intercepted-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
+      return cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })));
     })
   );
 });
@@ -39,7 +39,7 @@ self.addEventListener('activate', (event) => {
 // Network-First per i file di codice per garantire aggiornamenti istantanei
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
