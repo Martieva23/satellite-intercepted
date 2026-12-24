@@ -45,30 +45,29 @@
       <header class="app-header">
         <div class="radar-badge">
           <div class="radar-ping"></div>
-          <span>PARTY GAME DI SPIONAGGIO & DEDUZIONE</span>
+          <span>PARTY GAME DI SPIONAGGIO</span>
         </div>
         <h1 class="game-title">SATELLITE<span class="title-accent">INTERCEPTED</span></h1>
-        <p class="game-subtitle">Decifra le coordinate crittografate. Smaschera gli infiltrati prima che sia troppo tardi.</p>
         
         <div class="header-btn-row">
           <button class="btn-secondary btn-open-rules" type="button">
-            📖 Regolamento Completo & Guida Rapida
+            📖 Regolamento & Ruoli
           </button>
         </div>
       </header>
 
-      <!-- Sezione Giocatori con Tendina Numero + Celle Nomi -->
+      <!-- Sezione Giocatori -->
       <div class="card-box setup-box">
         <div class="card-box-header">
           <div class="header-with-icon">
             <span class="header-icon">👥</span>
-            <h2>Configura la Squadra</h2>
+            <h2>Configura Squadra</h2>
           </div>
         </div>
 
         <!-- Selezione Numero Giocatori -->
         <div class="player-count-selector-row">
-          <label for="select-player-count">Numero di Agenti:</label>
+          <label for="select-player-count">Agenti in Gioco:</label>
           <select id="select-player-count" class="custom-select select-count">
             <option value="4">4 Agenti</option>
             <option value="5">5 Agenti</option>
@@ -84,7 +83,7 @@
 
         <!-- Griglia Celle per i Nomi -->
         <div class="player-inputs-container">
-          <div class="input-instruction-label">Inserisci i nomi dei partecipanti:</div>
+          <div class="input-instruction-label">Nomi dei Partecipanti:</div>
           <div id="player-fields-grid" class="player-fields-grid">
             <!-- Generate dinamicamente in base alla tendina -->
           </div>
@@ -93,7 +92,7 @@
         <!-- Anteprima Distribuzione Ruoli -->
         <div class="role-preview-container">
           <div class="role-preview-title">
-            <span>Ripartizione Segreta Ruoli:</span>
+            <span>Ripartizione Ruoli:</span>
           </div>
           <div id="role-distribution-preview" class="role-dist-grid">
             <!-- Popolato dinamicamente -->
@@ -190,33 +189,38 @@
           </button>
         </div>
 
-        <!-- Carta Rivelata con Ruolo in Grande e Frase Immediata -->
+        <!-- Carta Rivelata con Ruolo in Grande e Dati Essenziali -->
         <div id="pass-card-revealed" class="secret-card-content hidden">
           <div class="revealed-header-bar">
             <div id="revealed-role-badge" class="role-badge-tag">
               SQUADRA LEALE
             </div>
-            <span class="classified-tag">EYES ONLY</span>
+            <span class="classified-tag">TOP SECRET</span>
           </div>
 
-          <!-- RUOLO IN GRANDE -->
+          <!-- Titolo Ruolo -->
           <div class="role-hero-container">
             <div id="revealed-role-icon" class="role-giant-icon">🔑</div>
             <h1 id="revealed-role-title" class="role-giant-title">L'ARCHIVISTA</h1>
           </div>
 
-          <!-- FRASE CHIAVE IMMEDIATA -->
-          <div id="revealed-role-punchline" class="role-punchline-box">
-            <!-- Frasetta inserita da JS -->
+          <!-- Box Dati Essenziali Immediati (Senza muri di testo) -->
+          <div id="revealed-secret-box" class="vital-info-container">
+            <!-- Generato dinamicamente in base al ruolo -->
           </div>
-          
-          <!-- Box dettagli segreti (Coordinate o Complici o Istruzioni) -->
-          <div id="revealed-secret-box" class="secret-info-box">
-            <!-- Dettagli generati dinamicamente -->
+
+          <!-- Tasto Missione Espandibile -->
+          <div class="mission-help-wrapper">
+            <button id="btn-toggle-mission-help" class="btn-mission-help" type="button">
+              ❓ Qual è la mia missione?
+            </button>
+            <div id="mission-help-drawer" class="mission-help-drawer hidden">
+              <!-- Istruzioni sintetiche inserite da JS -->
+            </div>
           </div>
 
           <button id="btn-hide-role" class="btn-secondary btn-sm" type="button">
-            🙈 Nascondi e Blocca Schermo
+            🙈 Nascondi e Blocca
           </button>
         </div>
       </div>
@@ -282,12 +286,7 @@
         </div>
       </div>
 
-      <!-- Suggerimento Tattico -->
-      <div class="round-instruction-hint">
-        💡 <strong>Regola:</strong> Ognuno dice 1 parola indizio a turno. Poi discutete insieme e selezionate la coordinata votata dal gruppo!
-      </div>
-
-      <!-- Griglia delle Opzioni (Adattiva con Carte Grandi) -->
+      <!-- Griglia delle Opzioni (Adattiva con Carte Grandi in Maiuscolo) -->
       <div id="options-grid" class="options-grid">
         <!-- Carte popolate dinamicamente -->
       </div>

@@ -261,30 +261,45 @@ function renderPassScreen() {
   cardRevealed.classList.add('hidden');
   nextBtn.classList.add('hidden');
 
-  // Popola la carta rivelata
+  // Popola la carta rivelata (Dati essenziali + Guida opzionale)
   const roleBadge = document.getElementById('revealed-role-badge');
   const roleIcon = document.getElementById('revealed-role-icon');
   const roleTitle = document.getElementById('revealed-role-title');
-  const rolePunchline = document.getElementById('revealed-role-punchline');
   const secretBox = document.getElementById('revealed-secret-box');
+  const missionDrawer = document.getElementById('mission-help-drawer');
+
+  // Chiudi il cassetto guida di default per ogni nuovo agente
+  if (missionDrawer) missionDrawer.classList.add('hidden');
 
   if (roleInfo.role === 'archivist') {
     roleBadge.className = 'role-badge-tag loyal-archivist';
-    roleBadge.textContent = '🛡️ SQUADRA LEALE • RUOLO SPECIALE';
+    roleBadge.textContent = '🛡️ SQUADRA LEALE';
     roleIcon.textContent = '🔑';
     roleTitle.textContent = "L'ARCHIVISTA";
-    
-    rolePunchline.innerHTML = `
-      <div class="punchline-main">"Conosci le 3 coordinate segrete. Guida la squadra senza farti scoprire dagli Infiltrati!"</div>
-      <div class="punchline-sub">I tuoi compagni non sanno chi sei né cosa votare. Dai un indizio furbo a ogni round!</div>
-    `;
 
     secretBox.innerHTML = `
-      <div class="secret-box-header">🔑 LE 3 COORDINATE DELLA TRASMISSIONE:</div>
-      <div class="secret-item"><strong>🌍 1. Luogo:</strong> ${state.game.secretCombination.luogo}</div>
-      <div class="secret-item"><strong>⏳ 2. Epoca:</strong> ${state.game.secretCombination.epoca}</div>
-      <div class="secret-item"><strong>💎 3. Oggetto:</strong> ${state.game.secretCombination.oggetto}</div>
-      <div class="secret-warning">⚠️ Memorizzale! Se a fine partita gli Infiltrati indovinano che sei tu l'Archivista, vincono loro!</div>
+      <div class="vital-info-box archivist-theme">
+        <div class="vital-box-label">LE TUE 3 COORDINATE SEGRETE:</div>
+        <div class="coordinates-list">
+          <div class="coord-row">
+            <span class="coord-cat">LUOGO:</span>
+            <span class="coord-val">${escapeHtml(state.game.secretCombination.luogo.toUpperCase())}</span>
+          </div>
+          <div class="coord-row">
+            <span class="coord-cat">EPOCA:</span>
+            <span class="coord-val">${escapeHtml(state.game.secretCombination.epoca.toUpperCase())}</span>
+          </div>
+          <div class="coord-row">
+            <span class="coord-cat">OGGETTO:</span>
+            <span class="coord-val">${escapeHtml(state.game.secretCombination.oggetto.toUpperCase())}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    missionDrawer.innerHTML = `
+      <div class="mission-bullet">• A ogni round dì <strong>1 sola parola indizio</strong> per far votare la tua coordinata.</div>
+      <div class="mission-bullet">• <strong>Non farti scoprire:</strong> a fine partita gli Infiltrati cercheranno di assassinarti!</div>
     `;
   } else if (roleInfo.role === 'infiltrator') {
     roleBadge.className = 'role-badge-tag infiltrator-tag';
@@ -293,19 +308,21 @@ function renderPassScreen() {
     roleTitle.textContent = "L'INFILTRATO";
     
     const otherInfiltrators = state.game.infiltrators.filter(p => p !== playerName);
-    const alliesList = otherInfiltrators.length > 0 
-      ? `I tuoi complici infiltrati sono: <span class="highlight-ally">${otherInfiltrators.join(', ')}</span>.`
-      : `Sei l'unico infiltrato in questa missione.`;
-
-    rolePunchline.innerHTML = `
-      <div class="punchline-main">"Non conosci le coordinate. Sabota le votazioni e scopri chi è l'Archivista!"</div>
-      <div class="punchline-sub">${alliesList}</div>
-    `;
+    const alliesList = otherInfiltrators.length > 0
+      ? `Complici al tavolo: <span class="highlight-ally">${otherInfiltrators.join(', ')}</span>`
+      : `Sei l'unico infiltrato`;
 
     secretBox.innerHTML = `
-      <div class="secret-box-header">🎯 OBIETTIVI TATTICI DI SPIONAGGIO:</div>
-      <div class="secret-item">1. <strong>Fai Sponda:</strong> Sostieni le parole dei tuoi complici per spingere il gruppo su opzioni false.</div>
-      <div class="secret-item">2. <strong>Caccia all'Archivista:</strong> Ascolta bene chi guida la squadra. Alla fine potrete assassinarlo per rubare la vittoria!</div>
+      <div class="vital-info-box infiltrator-theme">
+        <div class="vital-box-label">SABOTATORE SEGRETO:</div>
+        <div class="vital-highlight">${alliesList}</div>
+        <div class="vital-sub">Non conosci le coordinate segrete.</div>
+      </div>
+    `;
+
+    missionDrawer.innerHTML = `
+      <div class="mission-bullet">• <strong>Sabota le votazioni:</strong> svia il gruppo verso opzioni errate.</div>
+      <div class="mission-bullet">• <strong>Caccia all'Archivista:</strong> individua chi conosce le coordinate per assassinarlo alla fine!</div>
     `;
   } else {
     // Agente Leale
@@ -314,16 +331,17 @@ function renderPassScreen() {
     roleIcon.textContent = '🛡️';
     roleTitle.textContent = "AGENTE LEALE";
 
-    rolePunchline.innerHTML = `
-      <div class="punchline-main">"Non conosci le coordinate né i compagni. Trova l'Archivista e fidati dei suoi indizi!"</div>
-      <div class="punchline-sub">Fai parte della maggioranza. Non farti depistare dalle trappole degli Infiltrati!</div>
+    secretBox.innerHTML = `
+      <div class="vital-info-box loyal-theme">
+        <div class="vital-box-label">AGENTE SUL CAMPO:</div>
+        <div class="vital-highlight">Non conosci le coordinate.</div>
+        <div class="vital-sub">Trova l'Archivista dai suoi indizi e vota con lui!</div>
+      </div>
     `;
 
-    secretBox.innerHTML = `
-      <div class="secret-box-header">🎯 STRATEGIA DELLA SQUADRA:</div>
-      <div class="secret-item">1. Ascolta la parola indizio detta da ciascun agente.</div>
-      <div class="secret-item">2. Intuisci chi al tavolo sta agendo da vero Archivista e vota con lui.</div>
-      <div class="secret-item">3. Se capisci l'indizio, ripeti concetti simili per fare scudo all'Archivista!</div>
+    missionDrawer.innerHTML = `
+      <div class="mission-bullet">• Ascolta gli indizi di tutti a turno.</div>
+      <div class="mission-bullet">• Individua chi al tavolo è l'Archivista e vota la sua stessa coordinata.</div>
     `;
   }
 }
@@ -335,6 +353,8 @@ function setupPassEvents() {
   const revealBtn = document.getElementById('btn-reveal-role');
   const hideBtn = document.getElementById('btn-hide-role');
   const confirmBtn = document.getElementById('btn-pass-confirm');
+  const btnMissionHelp = document.getElementById('btn-toggle-mission-help');
+  const missionDrawer = document.getElementById('mission-help-drawer');
 
   revealBtn.addEventListener('click', () => {
     soundFX.reveal();
@@ -348,6 +368,13 @@ function setupPassEvents() {
     cardRevealed.classList.add('hidden');
     cardHidden.classList.remove('hidden');
   });
+
+  if (btnMissionHelp && missionDrawer) {
+    btnMissionHelp.addEventListener('click', () => {
+      soundFX.tap();
+      missionDrawer.classList.toggle('hidden');
+    });
+  }
 
   confirmBtn.addEventListener('click', () => {
     soundFX.tap();
@@ -384,15 +411,15 @@ function startRound(roundIdx) {
     speakerContainer.appendChild(chip);
   });
 
-  // Render Griglia Opzioni
+  // Render Griglia Opzioni (Senza emoji, Maiuscolo, Font Tattico)
   const gridContainer = document.getElementById('options-grid');
   gridContainer.innerHTML = '';
   round.options.forEach((optText) => {
     const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'option-card';
     card.innerHTML = `
-      <div class="opt-card-icon">${round.icon}</div>
-      <div class="opt-card-text">${escapeHtml(optText)}</div>
+      <div class="opt-card-text">${escapeHtml(optText.toUpperCase())}</div>
     `;
     card.addEventListener('click', () => {
       soundFX.tap();
@@ -509,8 +536,7 @@ function openTableBoard() {
     card.type = 'button';
     card.className = 'tb-card';
     card.innerHTML = `
-      <div class="tb-card-icon">${round.icon}</div>
-      <div class="tb-card-text">${escapeHtml(optText)}</div>
+      <div class="tb-card-text">${escapeHtml(optText.toUpperCase())}</div>
     `;
     card.addEventListener('click', () => {
       soundFX.tap();
