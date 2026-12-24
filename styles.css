@@ -1424,7 +1424,7 @@ input:checked + .slider:before {
   flex: 1;
   min-height: 0;
   width: 100%;
-  gap: 8px;
+  gap: 6px;
   box-sizing: border-box;
 }
 
@@ -1473,24 +1473,23 @@ input:checked + .slider:before {
   background: linear-gradient(145deg, rgba(16, 24, 38, 0.95), rgba(9, 14, 24, 0.95));
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 6px 10px;
+  padding: 4px 6px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 4px;
   cursor: pointer;
   box-sizing: border-box;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
   transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .tb-card:hover, .tb-card:focus {
   border-color: var(--accent-cyan);
   box-shadow: 0 0 16px var(--accent-cyan-glow);
-  background: linear-gradient(145deg, rgba(20, 32, 52, 0.98), rgba(12, 18, 32, 0.98));
+  background: linear-gradient(145deg, rgba(22, 36, 62, 0.98), rgba(13, 20, 36, 0.98));
 }
 
 .tb-card:active {
@@ -1499,18 +1498,26 @@ input:checked + .slider:before {
   box-shadow: 0 0 18px var(--accent-amber-glow);
 }
 
-.tb-card-icon {
-  font-size: clamp(1.2rem, 3.2vw, 2rem);
-  line-height: 1;
-}
-
 .tb-card-text {
   font-family: var(--font-display);
-  font-size: clamp(0.72rem, 2.2vw, 1.12rem);
-  font-weight: 700;
+  font-size: clamp(0.66rem, 1.8vw, 0.92rem);
+  font-weight: 800;
+  letter-spacing: 0.4px;
   color: #fff;
-  line-height: 1.25;
+  line-height: 1.16;
+  text-transform: uppercase;
   word-break: break-word;
+}
+
+/* Scala testo automatica per nomi lunghi */
+.tb-card.text-compact .tb-card-text {
+  font-size: clamp(0.58rem, 1.5vw, 0.8rem);
+  line-height: 1.12;
+}
+
+.tb-card.text-ultra-compact .tb-card-text {
+  font-size: clamp(0.52rem, 1.3vw, 0.72rem);
+  line-height: 1.08;
 }
 
 .table-board-footer-hint {
@@ -2054,26 +2061,86 @@ input:checked + .slider:before {
   letter-spacing: 0.8px;
 }
 
-.role-explain-item {
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: var(--radius-sm);
-  padding: 10px;
+.rules-section-title-bar {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  letter-spacing: 0.8px;
+  padding: 4px 0 2px 0;
+}
+
+.rules-role-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 8px;
 }
 
-.role-explain-item.loyal-archivist-border {
-  border-left: 3px solid var(--accent-cyan);
+.rules-role-card.archivist-card {
+  border-left: 4px solid var(--accent-amber);
 }
 
-.role-explain-item.loyal-border {
-  border-left: 3px solid var(--accent-blue);
+.rules-role-card.loyal-card {
+  border-left: 4px solid var(--accent-cyan);
 }
 
-.role-explain-item.infiltrator-border {
-  border-left: 3px solid var(--accent-red);
+.rules-role-card.infiltrator-card {
+  border-left: 4px solid var(--accent-red);
+}
+
+.rules-role-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rules-role-title {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.rules-role-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.rules-role-pill.archivist-pill {
+  background: rgba(255, 183, 3, 0.15);
+  color: var(--accent-amber);
+  border: 1px solid rgba(255, 183, 3, 0.4);
+}
+
+.rules-role-pill.loyal-pill {
+  background: rgba(0, 240, 255, 0.15);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 240, 255, 0.4);
+}
+
+.rules-role-pill.infiltrator-pill {
+  background: rgba(255, 51, 102, 0.15);
+  color: #ff5c8a;
+  border: 1px solid rgba(255, 51, 102, 0.4);
+}
+
+.rules-role-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-main);
 }
 
 .alert-rules-card {

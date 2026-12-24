@@ -417,7 +417,13 @@ function startRound(roundIdx) {
   round.options.forEach((optText) => {
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'option-card';
+    let cardClass = 'option-card';
+    if (optText.length > 50) {
+      cardClass += ' text-ultra-compact';
+    } else if (optText.length > 32) {
+      cardClass += ' text-compact';
+    }
+    card.className = cardClass;
     card.innerHTML = `
       <div class="opt-card-text">${escapeHtml(optText.toUpperCase())}</div>
     `;
@@ -534,7 +540,13 @@ function openTableBoard() {
   round.options.forEach((optText) => {
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'tb-card';
+    let cardClass = 'tb-card';
+    if (optText.length > 50) {
+      cardClass += ' text-ultra-compact';
+    } else if (optText.length > 32) {
+      cardClass += ' text-compact';
+    }
+    card.className = cardClass;
     card.innerHTML = `
       <div class="tb-card-text">${escapeHtml(optText.toUpperCase())}</div>
     `;
