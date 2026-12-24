@@ -891,6 +891,8 @@ function setupModalsAndSettings() {
   btnOpenRules.forEach(btn => {
     btn.addEventListener('click', () => {
       soundFX.tap();
+      const body = rulesModal.querySelector('.modal-body');
+      if (body) body.scrollTop = 0;
       rulesModal.classList.add('active');
     });
   });
@@ -901,6 +903,29 @@ function setupModalsAndSettings() {
       rulesModal.classList.remove('active');
     });
   });
+
+  // Modal Guida Installazione
+  const modalInstall = document.getElementById('modal-install');
+  const btnOpenInstall = document.getElementById('btn-open-install-guide');
+  const btnCloseInstall = document.getElementById('btn-close-install');
+  const btnCloseInstallConfirm = document.getElementById('btn-close-install-confirm');
+
+  if (btnOpenInstall && modalInstall) {
+    btnOpenInstall.addEventListener('click', () => {
+      soundFX.tap();
+      const body = modalInstall.querySelector('.modal-body');
+      if (body) body.scrollTop = 0;
+      modalInstall.classList.add('active');
+    });
+  }
+
+  const closeInstallModal = () => {
+    soundFX.tap();
+    if (modalInstall) modalInstall.classList.remove('active');
+  };
+
+  if (btnCloseInstall) btnCloseInstall.addEventListener('click', closeInstallModal);
+  if (btnCloseInstallConfirm) btnCloseInstallConfirm.addEventListener('click', closeInstallModal);
 
   // Bottoni Schermata Finale
   const btnPlayAgain = document.getElementById('btn-play-again');
